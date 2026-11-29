@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
 use Melasistema\MelaCms\Enums\Role;
+use Melasistema\MelaCms\Languages;
 use Melasistema\MelaCms\Models\Page;
 use Melasistema\MelaCms\Tests\Fixtures\User;
 use Melasistema\MelaCms\Tests\TestCase;
@@ -30,6 +31,8 @@ class EntityGuideTest extends TestCase
     private const string RESOURCE = 'App\\Filament\\Resources\\Services\\ServiceResource';
 
     private const string CREATE_PAGE = 'App\\Filament\\Resources\\Services\\Pages\\CreateService';
+
+    private const string EDIT_PAGE = 'App\\Filament\\Resources\\Services\\Pages\\EditService';
 
     private const string LIST_PAGE = 'App\\Filament\\Resources\\Services\\Pages\\ListServices';
 
@@ -188,6 +191,25 @@ class EntityGuideTest extends TestCase
             ->assertCanNotSeeTableRecords([$service]);
 
         $this->get(self::RESOURCE::getUrl('index'))->assertOk();
+    }
+
+    public function test_the_edit_page_of_the_guide_keeps_what_the_form_does_not_show(): void
+    {
+        $editor = User::create(['name' => 'Editor', 'email' => 'editor@example.com', 'password' => bcrypt('password')]);
+        $editor->assignRole(Role::Editor->value);
+
+        $this->actingAs($editor);
+
+        $service = $this->service(['seo' => ['title' => ['en' => 'Web design', 'it' => 'Design web']]]);
+
+        app(Languages::class)->update(['en'], 'en', 'en');
+
+        Livewire::test(self::EDIT_PAGE, ['record' => $service->getKey()])
+            ->fillForm(['seo.title.en' => 'Web design in Rome'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertEquals(['en' => 'Web design in Rome', 'it' => 'Design web'], $service->refresh()->seo['title']);
     }
 
     public function test_the_php_of_the_guide_passes_pint(): void

@@ -48,7 +48,7 @@ An entity is content of this site that is not a page: a service, a post, a proje
 
 1. A migration: `json` columns for translated fields, `slug`, `cover_id`, `seo`, `published_at` as the entity needs.
 2. A model in `app/Models` with `Spatie\Translatable\HasTranslations` and the core traits `Melasistema\MelaCms\Concerns\HasSlug`, `Publishable` and `HasSeo`, a `paths()` and a `url(?string $locale = null)` method.
-3. A Filament resource in `app/Filament/Resources`, built with the fields of `Melasistema\MelaCms\Filament\Forms`: `Translations`, `SlugInput`, `RichText`, `MediaPicker`, `SeoFields`.
+3. A Filament resource in `app/Filament/Resources`, built with the fields of `Melasistema\MelaCms\Filament\Forms`: `Translations`, `SlugInput`, `RichText`, `MediaPicker`, `SeoFields`. Its edit page uses the trait `Melasistema\MelaCms\Filament\Concerns\KeepsHiddenValues`, so saving keeps what the form does not show in a JSON column.
 4. A controller and two routes in `routes/web.php` (list and single record), written once for every language. The single record is found with `Service::published()->whereSlug($slug)->firstOrFail()`, then `app(\Melasistema\MelaCms\Languages::class)->localize($service->paths())` and `app(\Melasistema\MelaCms\Seo::class)->for($service)`.
 5. Blade views in the layout of the site.
 6. The model class in `sitemap` in `config/mela-cms.php`.

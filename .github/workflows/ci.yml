@@ -1,8 +1,8 @@
 # Continuous integration for the MelaCMS core package: lint -> test.
 #
-# Runs on every pull request to master, including ones from forks. Pushes to
-# master are covered by release.yml, which calls this workflow before it
-# releases.
+# Runs on every pull request to master, including ones from forks, and once a
+# week. Pushes to master are covered by release.yml, which calls this workflow
+# before it releases.
 #
 # The package is tested inside a throwaway Laravel app provided by Orchestra
 # Testbench, so there is no .env and no asset build here. The tests run on
@@ -15,12 +15,38 @@ on:
     branches:
       - master
   workflow_call:
+  # composer.lock is not committed, so a new version of a dependency can break
+  # the core, or turn out to be vulnerable, while nothing is pushed here.
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
 
 # Least privilege: nothing here writes back to the repo.
 permissions:
   contents: read
 
 jobs:
+  audit:
+    name: Audit
+    # Not on pull requests or releases: an advisory published in the meantime
+    # must not block an unrelated change.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer update --no-interaction --prefer-dist --no-progress
+
+      - name: Check for known vulnerabilities
+        run: composer audit
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

@@ -328,9 +328,14 @@ namespace App\Filament\Resources\Services\Pages;
 use App\Filament\Resources\Services\ServiceResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Melasistema\MelaCms\Filament\Concerns\KeepsHiddenValues;
 
 class EditService extends EditRecord
 {
+    // Saving keeps what the form does not show in a JSON column, such as the
+    // `seo` texts of a language that was removed from the site.
+    use KeepsHiddenValues;
+
     protected static string $resource = ServiceResource::class;
 
     protected function getHeaderActions(): array
