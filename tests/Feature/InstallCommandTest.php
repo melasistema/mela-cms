@@ -75,7 +75,7 @@ it('records the templates it copies', function () {
     }
 });
 
-it('ships a deploy that removes the caches of the previous release before it runs artisan', function () {
+it('ships a deploy that removes the caches of the previous release before the new code arrives', function () {
     $this->install();
 
     $deploy = file_get_contents($this->projectFile('.github/workflows/deploy.yml'));
@@ -84,7 +84,7 @@ it('ships a deploy that removes the caches of the previous release before it run
     // A cached config or route list of the previous release can make artisan
     // itself fail with the new code.
     expect($removal)->not->toBeFalse()
-        ->and($removal)->toBeLessThan(strpos($deploy, '" artisan '));
+        ->and($removal)->toBeLessThan(strpos($deploy, '| tar -xf -'));
 });
 
 it('ships a deploy that names PHP_BIN when the PHP of the server is too old', function () {
