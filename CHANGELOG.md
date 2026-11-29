@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/melasistema/mela-cms/compare/v0.12.1...v0.12.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* keep what the form does not show when a record is saved ([2a35fd9](https://github.com/melasistema/mela-cms/commit/2a35fd994452c79675eb30be980a305e64933f63))
+
 ## [0.12.1](https://github.com/melasistema/mela-cms/compare/v0.12.0...v0.12.1) (2026-10-17)
 
 
