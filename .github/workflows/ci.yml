@@ -1,7 +1,8 @@
 # Continuous integration for the MelaCMS core package: lint -> test.
 #
 # Runs on every pull request to master, including ones from forks, and once a
-# week. Pushes to master are covered by release.yml, which calls this workflow
+# week. Not on a pull request that changes only what release-please writes: the
+# release PR carries code that was tested when it reached master. Pushes to master are covered by release.yml, which calls this workflow
 # before it releases.
 #
 # The package is tested inside a throwaway Laravel app provided by Orchestra
@@ -14,6 +15,9 @@ on:
   pull_request:
     branches:
       - master
+    paths-ignore:
+      - CHANGELOG.md
+      - .release-please-manifest.json
   workflow_call:
   # composer.lock is not committed, so a new version of a dependency can break
   # the core, or turn out to be vulnerable, while nothing is pushed here.
