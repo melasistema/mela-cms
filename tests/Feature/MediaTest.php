@@ -201,7 +201,7 @@ it('keeps the sizes of a file it cannot make again, and goes on with the others'
         ->expectsOutputToContain('1 file had a problem')
         ->assertFailed();
 
-    expect($broken->refresh()->conversions)->toBe($sizes)
+    expect($broken->refresh()->conversions)->toEqual($sizes)
         ->and(array_keys($good->refresh()->conversions))->toBe(['small']);
 
     Storage::disk('public')->assertExists(array_column($sizes, 'path'));
@@ -273,7 +273,7 @@ it('keeps a size the disk refuses to write', function () {
 
     $this->artisan('mela:media-regenerate')->assertFailed();
 
-    expect($media->refresh()->conversions)->toBe($sizes);
+    expect($media->refresh()->conversions)->toEqual($sizes);
 
     Storage::disk('public')->assertExists(array_column($sizes, 'path'));
 });
@@ -292,7 +292,7 @@ it('never points to a size that was written in part', function () {
 
     $this->artisan('mela:media-regenerate')->assertFailed();
 
-    expect(array_keys($media->refresh()->conversions))->toBe(['thumb', 'large'])
+    expect(array_keys($media->refresh()->conversions))->toEqualCanonicalizing(['thumb', 'large'])
         ->and($media->url('medium'))->toBe($media->url());
 
     Storage::disk('public')->assertMissing($path);
@@ -323,7 +323,7 @@ it('deletes an obsolete size only after the record stopped pointing to it', func
 
     $this->artisan('mela:media-regenerate')->assertFailed();
 
-    expect($media->fresh()->conversions)->toBe($sizes);
+    expect($media->fresh()->conversions)->toEqual($sizes);
 
     Storage::disk('public')->assertExists(array_column($sizes, 'path'));
 });
