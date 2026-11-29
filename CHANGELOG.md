@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.13.0](https://github.com/melasistema/mela-cms/compare/v0.12.4...v0.13.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* a site that takes the new release.yml goes live on every push to master with a feat or fix. The release PR no longer waits for a merge by hand.
+
+### Features
+
+* finish a core update with the commands to run ([#42](https://github.com/melasistema/mela-cms/issues/42)) ([6a7337e](https://github.com/melasistema/mela-cms/commit/6a7337ea0d64ce91c5c59bd509d81df9f905c779))
+* release and deploy a site with one merge ([#41](https://github.com/melasistema/mela-cms/issues/41)) ([b869998](https://github.com/melasistema/mela-cms/commit/b869998a863e9549d5218320b5376d86d63f7a3d))
+
+
+### Bug Fixes
+
+* prepare a deploy before touching the live site ([#43](https://github.com/melasistema/mela-cms/issues/43)) ([7922fd9](https://github.com/melasistema/mela-cms/commit/7922fd9049eb7ff5fccbd2e12e1730731c09864c))
+* test and lint a site in one job ([#39](https://github.com/melasistema/mela-cms/issues/39)) ([3707c7c](https://github.com/melasistema/mela-cms/commit/3707c7c9bbe0f28d26d33439dc8db704052fa297))
+
 ## [0.12.4](https://github.com/melasistema/mela-cms/compare/v0.12.3...v0.12.4) (2026-11-29)
 
 
