@@ -1,8 +1,11 @@
-# Continuous integration for a MelaCMS site: lint -> test.
+# Continuous integration for a MelaCMS site: tests and formatting.
 #
 # Runs on every push to development and on every pull request. Pushes to master
 # are covered by release.yml, which calls this workflow before it releases, so
-# nothing is released or deployed without passing these jobs on that exact commit.
+# nothing is released or deployed without passing this job on that exact commit.
+#
+# It is one job on purpose: in a private repository GitHub bills every job as
+# whole minutes, and these steps share one Composer install.
 #
 # Nothing here is specific to a server or a client: it only needs the repo.
 name: CI
@@ -22,25 +25,6 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          tools: composer:v2
-
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      # Check-only: fails the build on violations, never modifies files.
-      - name: Check PHP formatting (Pint)
-        run: vendor/bin/pint --test
-
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -61,6 +45,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Composer dependencies
+        id: composer
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Install Node dependencies
@@ -85,3 +70,9 @@ jobs:
 
       - name: Tests
         run: php artisan test
+
+      # Check-only: fails the build on violations, never modifies files. Runs
+      # after a failed test too, so one run shows everything there is to fix.
+      - name: Check PHP formatting (Pint)
+        if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
+        run: vendor/bin/pint --test
