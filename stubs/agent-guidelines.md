@@ -83,7 +83,8 @@ An entity is content of this site that is not a page: a service, a post, a proje
 - Work on `development`; `master` is what is live.
 - Use conventional commits (`feat:`, `fix:`, `feat!:` for breaking changes). They decide the next version and write `CHANGELOG.md`; never edit `CHANGELOG.md` by hand.
 - A push to `development` runs CI (`.github/workflows/ci.yml`).
-- A push to `master` runs CI, then release-please opens or updates a release PR. Merging that PR tags the release and deploys it (`.github/workflows/release.yml`, `deploy.yml`).
+- A push to `master` with a `feat` or `fix` **goes live**: it runs CI, writes the changelog, tags the release, deploys it and brings `development` up to date (`.github/workflows/release.yml`, `deploy.yml`). A site that kept an older `release.yml`, or whose `master` refuses the workflow's push, has a release PR to merge instead.
+- After a release, pull `development` before working on it.
 - Dependabot opens a PR on `development` when a new MelaCMS core version is released.
 
 ### Before finishing a change

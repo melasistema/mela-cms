@@ -1,12 +1,19 @@
 # Release for a MelaCMS site: test -> release -> deploy, on every push to master.
 #
-# How it works (https://github.com/googleapis/release-please):
+# A push to master with a feat or a fix GOES LIVE. How it works:
 #   1. You merge development into master using conventional commits
-#      (feat: ..., fix: ..., feat!: ... for a breaking change).
-#   2. release-please opens or updates a "release PR" that writes CHANGELOG.md
-#      from those commits and proposes the next version.
-#   3. Merging the release PR creates the tag and the GitHub Release, and the
-#      deploy job below ships that tag.
+#      (feat: ..., fix: ..., feat!: ... for a breaking change) and push.
+#   2. CI tests that commit. Nothing below runs when it fails.
+#   3. release-please (https://github.com/googleapis/release-please) writes
+#      CHANGELOG.md and the next version in a release PR. The job merges it at
+#      once by moving master forward to it, so what is released is the tested
+#      commit plus the changelog, then makes the tag and the GitHub Release.
+#   4. development is brought up to date and the deploy job ships the tag.
+# Commits of other types (docs, chore, ...) release and deploy nothing.
+#
+# To approve each deploy, add required reviewers to the "production" environment.
+# When a branch rule does not let this workflow push to master, the release PR
+# stays open: merging it by hand releases and deploys.
 #
 # One-time setup:
 #   Settings -> Actions -> General -> Workflow permissions ->
@@ -17,7 +24,7 @@
 # for "release published" would never run.
 #
 # If this site is not deployed through GitHub Actions, delete the `deploy` job
-# and deploy.yml; the release PR, tag and changelog keep working on their own.
+# and deploy.yml; the tag and changelog keep working on their own.
 name: Release
 
 on:
@@ -33,30 +40,206 @@ jobs:
     name: CI
     uses: ./.github/workflows/ci.yml
 
-  release-please:
+  release:
     name: Release
     needs: ci
     runs-on: ubuntu-latest
+    # Two releases never interleave, and one is never cancelled halfway.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      tag_name: ${{ steps.result.outputs.tag_name }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # The commit CI has just tested.
+      TESTED: ${{ github.sha }}
+      BRANCH: ${{ github.ref_name }}
+      RELEASE_BRANCH: release-please--branches--${{ github.ref_name }}
     steps:
-      - uses: googleapis/release-please-action@v5
-        id: release
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      # "tested": the branch is still the tested commit. "released": it is the
+      # release of that commit, so this run is a re-run. "moved": someone pushed
+      # since, and the run of that push takes over.
+      - name: Compare the branch with the tested commit
+        id: start
+        shell: bash
+        run: |
+          git fetch --quiet origin "refs/heads/$BRANCH"
+          tip=$(git rev-parse FETCH_HEAD)
+          state=moved
+
+          if [ "$tip" = "$TESTED" ]; then
+            state=tested
+          elif [ "$(git rev-parse "$tip^@")" = "$TESTED" ] \
+            && ! git diff --name-only "$TESTED" "$tip" | grep -qvxE 'CHANGELOG\.md|version\.txt'; then
+            state=released
+          else
+            echo "::notice::$BRANCH has moved on since this commit, so this run releases nothing."
+          fi
+
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "tip=$tip" >> "$GITHUB_OUTPUT"
+
+      # A release PR merged by hand, or by a run that stopped halfway.
+      - name: Tag a release that is already merged
+        id: pending
+        if: steps.start.outputs.state != 'moved'
+        uses: googleapis/release-please-action@v5
         with:
           release-type: simple
           # Without this, release-please works on the repository's default
           # branch, which may not be the one that was just pushed.
           target-branch: ${{ github.ref_name }}
+          skip-github-pull-request: true
+
+      - name: Write the release PR
+        if: steps.start.outputs.state == 'tested'
+        uses: googleapis/release-please-action@v5
+        with:
+          release-type: simple
+          target-branch: ${{ github.ref_name }}
+          skip-github-release: true
+
+      - name: Merge the release PR
+        id: merge
+        if: steps.start.outputs.state == 'tested'
+        shell: bash
+        run: |
+          by_hand() {
+            echo "::warning::$1 Release PR #$pr stays open: merge it by hand to release and deploy."
+            exit 0
+          }
+
+          pr=$(gh pr list --state open --base "$BRANCH" --head "$RELEASE_BRANCH" --json number,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')
+
+          if [ -z "$pr" ]; then
+            echo "::notice::No feat or fix since the last release, so there is nothing to release."
+            exit 0
+          fi
+
+          git fetch --quiet origin "refs/heads/$RELEASE_BRANCH"
+          head=$(git rev-parse FETCH_HEAD)
+          commit=$head
+
+          # release-please leaves a PR whose text did not change where it was,
+          # on an older commit. Put it on the tested one.
+          if [ "$(git rev-parse "$head^@")" != "$TESTED" ]; then
+            if [ "$(git rev-list --count "$TESTED..$head")" != 1 ]; then
+              by_hand "The release PR holds more than the release commit."
+            fi
+
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git checkout --quiet --detach "$TESTED"
+            git cherry-pick "$head" || by_hand "The release PR conflicts with $BRANCH."
+            commit=$(git rev-parse HEAD)
+          fi
+
+          # Nothing is released that was not tested, except the changelog.
+          if git diff --name-only "$TESTED" "$commit" | grep -vxE 'CHANGELOG\.md|version\.txt'; then
+            by_hand "The release PR changes more than CHANGELOG.md."
+          fi
+
+          if [ "$commit" != "$head" ]; then
+            git push --quiet --force-with-lease="refs/heads/$RELEASE_BRANCH:$head" origin "$commit:refs/heads/$RELEASE_BRANCH" \
+              || by_hand "The release PR could not be updated."
+          fi
+
+          # Without force, so git refuses when the branch has moved.
+          if ! git push origin "$commit:refs/heads/$BRANCH"; then
+            git fetch --quiet origin "refs/heads/$BRANCH"
+
+            if [ "$(git rev-parse FETCH_HEAD)" != "$TESTED" ]; then
+              echo "::notice::$BRANCH has moved on since this commit, so this run releases nothing."
+              exit 0
+            fi
+
+            by_hand "$BRANCH did not accept the push."
+          fi
+
+          # The tag goes where GitHub says the PR was merged: only there when
+          # that is the commit just checked.
+          for _ in {1..12}; do
+            merged=$(gh pr view "$pr" --json state,mergeCommit --jq '.state + " " + (.mergeCommit.oid // "")' || true)
+
+            if [ "$merged" = "MERGED $commit" ]; then
+              echo "ready=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            sleep 5
+          done
+
+          echo "::error::GitHub reports release PR #$pr as '$merged', expected 'MERGED $commit'. Nothing was tagged or deployed."
+          exit 1
+
+      - name: Tag the release
+        id: release
+        if: steps.merge.outputs.ready == 'true'
+        uses: googleapis/release-please-action@v5
+        with:
+          release-type: simple
+          target-branch: ${{ github.ref_name }}
+          skip-github-pull-request: true
+
+      - name: Find the tag to deploy
+        id: result
+        if: steps.start.outputs.state != 'moved'
+        shell: bash
+        env:
+          STATE: ${{ steps.start.outputs.state }}
+          TIP: ${{ steps.start.outputs.tip }}
+          READY: ${{ steps.merge.outputs.ready }}
+          TAG: ${{ steps.release.outputs.tag_name || steps.pending.outputs.tag_name }}
+          NEW_TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          # All jobs were run again after a complete release: deploy its tag.
+          if [ -z "$TAG" ] && [ "$STATE" = released ]; then
+            git fetch --quiet --tags origin
+            TAG=$(git tag --points-at "$TIP" | head -n 1)
+          fi
+
+          if { [ "$STATE" = released ] && [ -z "$TAG" ]; } || { [ "$READY" = true ] && [ -z "$NEW_TAG" ]; }; then
+            echo "::error::The release PR is merged but release-please made no tag. Run the failed jobs again."
+            exit 1
+          fi
+
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+
+      # The release commit goes back to development. Never fails the release.
+      - name: Bring development up to date
+        if: steps.result.outputs.tag_name != ''
+        shell: bash
+        run: |
+          git ls-remote --exit-code --heads origin refs/heads/development > /dev/null || exit 0
+          git fetch --quiet origin "refs/heads/$BRANCH" || exit 0
+          commit=$(git rev-parse FETCH_HEAD)
+
+          if git push origin "$commit:refs/heads/development"; then
+            exit 0
+          fi
+
+          # development has commits of its own.
+          if ! gh api --silent "repos/$GH_REPO/merges" -f base=development -f head="$commit" \
+            -f commit_message="chore: merge $BRANCH into development"; then
+            echo "::warning::development could not be updated. Merge $BRANCH into it by hand."
+          fi
 
   deploy:
     name: Deploy
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    needs: release
+    if: needs.release.outputs.tag_name != ''
     uses: ./.github/workflows/deploy.yml
     with:
-      ref: ${{ needs.release-please.outputs.tag_name }}
+      ref: ${{ needs.release.outputs.tag_name }}
     secrets: inherit
