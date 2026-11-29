@@ -2,7 +2,9 @@
 
 use Filament\Actions\Testing\TestAction;
 use Filament\Panel;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -181,6 +183,170 @@ it('makes the sizes again when the config changes', function () {
 
     Storage::disk('public')->assertMissing($old);
     Storage::disk('public')->assertExists($media->path);
+});
+
+it('keeps the sizes of a file it cannot make again, and goes on with the others', function (Closure $break) {
+    Exceptions::fake();
+
+    $broken = image('Broken.jpg');
+    $good = image('Good.jpg');
+    $sizes = $broken->conversions;
+
+    $break($broken);
+
+    config(['mela-cms.media.conversions' => ['small' => ['width' => 300]]]);
+
+    $this->artisan('mela:media-regenerate')
+        ->expectsOutputToContain("[{$broken->id}] Broken")
+        ->expectsOutputToContain('1 file had a problem')
+        ->assertFailed();
+
+    expect($broken->refresh()->conversions)->toBe($sizes)
+        ->and(array_keys($good->refresh()->conversions))->toBe(['small']);
+
+    Storage::disk('public')->assertExists(array_column($sizes, 'path'));
+})->with([
+    'the original is missing' => [fn (Media $media) => Storage::disk('public')->delete($media->path)],
+    'the original is not an image' => [fn (Media $media) => Storage::disk('public')->put($media->path, 'broken')],
+]);
+
+it('names a file whose disk is gone and goes on', function () {
+    Exceptions::fake();
+
+    $gone = image('Gone.jpg');
+    $gone->update(['disk' => 'removed']);
+    $good = image('Good.jpg');
+
+    config(['mela-cms.media.conversions' => ['small' => ['width' => 300]]]);
+
+    $this->artisan('mela:media-regenerate')->expectsOutputToContain('Gone')->assertFailed();
+
+    expect(array_keys($good->refresh()->conversions))->toBe(['small']);
+});
+
+it('makes the other sizes when one fails, and keeps the old file of that one', function () {
+    Exceptions::fake();
+
+    $media = image();
+    $old = $media->conversions['medium'];
+
+    config(['mela-cms.media.conversions' => [
+        'medium' => ['width' => -1],
+        'small' => ['width' => 300],
+    ]]);
+
+    $this->artisan('mela:media-regenerate')->assertFailed();
+
+    expect($media->refresh()->conversions['medium'])->toBe($old)
+        ->and($media->conversions['small']['width'])->toBe(300)
+        ->and($media->conversions)->not->toHaveKey('large');
+
+    Storage::disk('public')->assertExists([$old['path'], $media->conversions['small']['path']]);
+});
+
+/** Replace the media disk with one whose writes go through `$write`. */
+function failingDisk(Closure $write): void
+{
+    $disk = Storage::disk('public');
+
+    Storage::set('public', new class($disk, $write) extends FilesystemAdapter
+    {
+        public function __construct(FilesystemAdapter $disk, protected Closure $write)
+        {
+            parent::__construct($disk->getDriver(), $disk->getAdapter(), $disk->getConfig());
+        }
+
+        public function put($path, $contents, $options = [])
+        {
+            return ($this->write)($path, fn (string $contents) => parent::put($path, $contents), $contents);
+        }
+    });
+}
+
+it('keeps a size the disk refuses to write', function () {
+    Exceptions::fake();
+
+    $media = image();
+    $sizes = $media->conversions;
+
+    failingDisk(fn () => false);
+
+    $this->artisan('mela:media-regenerate')->assertFailed();
+
+    expect($media->refresh()->conversions)->toBe($sizes);
+
+    Storage::disk('public')->assertExists(array_column($sizes, 'path'));
+});
+
+it('never points to a size that was written in part', function () {
+    Exceptions::fake();
+
+    $media = image();
+    $path = $media->conversions['medium']['path'];
+
+    failingDisk(function (string $file, Closure $write, string $contents) use ($path) {
+        $write($file === $path ? substr($contents, 0, 10) : $contents);
+
+        return $file !== $path;
+    });
+
+    $this->artisan('mela:media-regenerate')->assertFailed();
+
+    expect(array_keys($media->refresh()->conversions))->toBe(['thumb', 'large'])
+        ->and($media->url('medium'))->toBe($media->url());
+
+    Storage::disk('public')->assertMissing($path);
+    Storage::disk('public')->assertExists(array_column($media->conversions, 'path'));
+});
+
+it('does not point to a new size that could not be written', function () {
+    Exceptions::fake();
+
+    $path = UploadedFile::fake()->image('new.jpg', 600, 400)->store('media', 'public');
+    failingDisk(fn () => false);
+
+    $media = Media::fromFile($path);
+
+    expect($media->exists)->toBeTrue()->and($media->conversions)->toBeNull();
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+it('deletes an obsolete size only after the record stopped pointing to it', function () {
+    Exceptions::fake();
+
+    $media = image();
+    $sizes = $media->conversions;
+
+    config(['mela-cms.media.conversions' => ['small' => ['width' => 300]]]);
+    Event::listen('eloquent.saving: '.Media::class, fn () => throw new RuntimeException('The database is away.'));
+
+    $this->artisan('mela:media-regenerate')->assertFailed();
+
+    expect($media->fresh()->conversions)->toBe($sizes);
+
+    Storage::disk('public')->assertExists(array_column($sizes, 'path'));
+});
+
+it('says when an obsolete size could not be deleted', function () {
+    Exceptions::fake();
+
+    $media = image();
+    $disk = Storage::disk('public');
+
+    Storage::set('public', new class($disk->getDriver(), $disk->getAdapter(), $disk->getConfig()) extends FilesystemAdapter
+    {
+        public function delete($paths)
+        {
+            return false;
+        }
+    });
+
+    config(['mela-cms.media.conversions' => ['small' => ['width' => 300]]]);
+
+    $this->artisan('mela:media-regenerate')->expectsOutputToContain('could not be deleted')->assertFailed();
+
+    expect(array_keys($media->refresh()->conversions))->toBe(['small']);
 });
 
 it('shows the library to every role', function (?Role $role, int $status) {
