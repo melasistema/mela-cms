@@ -146,6 +146,24 @@ it('looks for an address in the site languages in their order', function () {
         ->and($italian->slugs())->toBe(['en' => 'storia', 'it' => 'storia', 'de' => 'geschichte']);
 });
 
+it('prefers the page that has the address in the language asked', function () {
+    // Without an Italian address it would answer /it/team too, and it is older.
+    page(['title' => ['en' => 'Our team'], 'slug' => ['en' => 'team']]);
+    page(['title' => ['en' => 'Crew', 'it' => 'Squadra'], 'slug' => ['en' => 'crew', 'it' => 'team']]);
+
+    $this->get('/it/team')->assertOk()->assertSee('Squadra');
+    $this->get('/team')->assertOk()->assertSee('Our team');
+});
+
+it('prefers the language that comes first among the fallbacks', function () {
+    app(Languages::class)->update(['en', 'it', 'de'], 'en', 'en');
+
+    page(['title' => ['it' => 'Italian'], 'slug' => ['it' => 'kontakt']]);
+    page(['title' => ['en' => 'English'], 'slug' => ['en' => 'kontakt']]);
+
+    expect(Page::whereSlug('kontakt', 'de')->first()->getTranslation('title', 'en', false))->toBe('English');
+});
+
 it('serves an address with more than one level', function () {
     page(['slug' => ['en' => 'services/web-design']]);
 
@@ -422,6 +440,70 @@ it('accepts the same address in two languages and the own address of a page', fu
 
     expect($page->refresh()->getTranslations('title'))->toBe(['en' => 'About the studio', 'it' => 'Chi siamo'])
         ->and($page->getTranslations('slug'))->toBe(['en' => 'about', 'it' => 'services/about']);
+});
+
+it('refuses an address that another page answers in a language without one', function (array $existing, array $new, string $field) {
+    page(['title' => ['en' => 'Other'], 'slug' => $existing]);
+
+    $this->actingAs(pageUser(Role::Editor));
+
+    Livewire::test(CreatePage::class)
+        ->fillForm(['title' => ['en' => 'New', 'it' => 'Nuova'], 'slug' => $new])
+        ->call('create')
+        ->assertHasFormErrors([$field]);
+
+    expect(Page::count())->toBe(1);
+})->with([
+    'the other page falls back to it' => [['en' => 'team'], ['en' => 'crew', 'it' => 'team'], 'slug.it'],
+    'this page falls back to it' => [['en' => 'crew', 'it' => 'team'], ['en' => 'team', 'it' => ''], 'slug.en'],
+    'the same language' => [['en' => 'crew', 'it' => 'team'], ['en' => 'squad', 'it' => 'team'], 'slug.it'],
+]);
+
+it('says only that an address is taken when the other page has it in the same language', function () {
+    page(['slug' => ['en' => 'team']]);
+
+    $this->actingAs(pageUser(Role::Editor));
+
+    Livewire::test(CreatePage::class)
+        ->fillForm(['title' => ['en' => 'Team'], 'slug' => ['en' => 'team']])
+        ->call('create')
+        ->assertHasFormErrors(['slug.en'])
+        ->assertSee('has already been taken')
+        ->assertDontSee('Another record already answers this address');
+});
+
+it('names the language in which the two addresses meet', function () {
+    page(['slug' => ['en' => 'crew', 'it' => 'team']]);
+
+    $this->actingAs(pageUser(Role::Editor));
+
+    Livewire::test(CreatePage::class)
+        ->fillForm(['title' => ['en' => 'Team'], 'slug' => ['en' => 'team']])
+        ->call('create')
+        ->assertSee('Another record already answers this address in Italian.');
+});
+
+it('refuses to empty an address when the fallback belongs to another page', function () {
+    $page = page(['slug' => ['en' => 'team', 'it' => 'squadra']]);
+    page(['slug' => ['en' => 'crew', 'it' => 'team']]);
+
+    $this->actingAs(pageUser(Role::Editor));
+
+    Livewire::test(EditPage::class, ['record' => $page->getKey()])
+        ->fillForm(['slug' => ['en' => 'team', 'it' => '']])
+        ->call('save')
+        ->assertHasFormErrors(['slug.en']);
+});
+
+it('accepts an address that another page has in a language where the two never meet', function () {
+    page(['slug' => ['en' => 'team', 'it' => 'squadra']]);
+
+    $this->actingAs(pageUser(Role::Editor));
+
+    Livewire::test(CreatePage::class)
+        ->fillForm(['title' => ['en' => 'Crew', 'it' => 'Team'], 'slug' => ['en' => 'crew', 'it' => 'team']])
+        ->call('create')
+        ->assertHasNoFormErrors();
 });
 
 it('lets an editor delete a page', function () {

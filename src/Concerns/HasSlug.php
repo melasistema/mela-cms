@@ -44,6 +44,15 @@ trait HasSlug
                 });
             }
         });
+
+        // Two records can meet at one address, one with its own slug and one
+        // that falls back to it. The slug of the language asked comes first.
+        foreach ($languages as $language) {
+            $query->orderByRaw(
+                'case when '.$query->getQuery()->getGrammar()->wrap("{$column}->{$language}").' = ? then 0 else 1 end',
+                [$slug],
+            );
+        }
     }
 
     /**

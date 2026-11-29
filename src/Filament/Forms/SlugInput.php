@@ -7,6 +7,7 @@ use Filament\Forms\Components\Field;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Melasistema\MelaCms\Languages;
@@ -58,6 +59,14 @@ class SlugInput extends TextInput
 
                 if ($component->isTaken($value)) {
                     $fail(__('validation.unique', ['attribute' => $component->getValidationAttribute()]));
+
+                    return;
+                }
+
+                if (($language = $component->takenLanguage($value)) !== null) {
+                    $name = Languages::name($language, app()->getLocale());
+
+                    $fail("Another record already answers this address in {$name}. A language left empty uses the address of another language: write one for {$name}, here or in the other record.");
                 }
             });
     }
@@ -102,21 +111,61 @@ class SlugInput extends TextInput
         return $locale === '' ? null : $locale;
     }
 
+    /**
+     * Whether another record has this slug in the language of the field.
+     */
     protected function isTaken(string $slug): bool
+    {
+        $column = $this->getName().($this->locale() === null ? '' : '->'.$this->locale());
+
+        return (bool) $this->otherRecords()?->where($column, $slug)->exists();
+    }
+
+    /**
+     * A language in which this record and another one answer the same
+     * address, because one of the two has none of its own there and falls
+     * back. Null when there is none.
+     */
+    protected function takenLanguage(string $slug): ?string
+    {
+        $locale = $this->locale();
+        $records = $this->otherRecords();
+
+        // The lookup is the one the site does, on the `slug` column.
+        if ($locale === null || $records === null || $this->getName() !== 'slug' || ! method_exists($records->getModel(), 'scopeWhereSlug')) {
+            return null;
+        }
+
+        $slugs = data_get($this->getLivewire(), Str::beforeLast($this->getStatePath(), '.'));
+        $languages = app(Languages::class);
+
+        return array_find($languages->all(), function (string $language) use ($languages, $locale, $records, $slug, $slugs): bool {
+            // The field answers for the languages that use its slug.
+            $used = array_find($languages->fallbacks($language), fn (string $fallback): bool => filled($slugs[$fallback] ?? null));
+
+            return $used === $locale && $records->clone()->whereSlug($slug, $language)->exists();
+        });
+    }
+
+    /**
+     * The other records of the model, or null when the form has no model.
+     *
+     * @return Builder<Model>|null
+     */
+    protected function otherRecords(): ?Builder
     {
         $model = $this->getModel();
 
         if (! is_string($model) || ! is_subclass_of($model, Model::class)) {
-            return false;
+            return null;
         }
 
         $record = $this->getRecord();
-        $column = $this->getName().($this->locale() === null ? '' : '->'.$this->locale());
 
-        return $model::query()
-            ->where($column, $slug)
-            ->when($record instanceof Model && $record->exists, fn ($query) => $query->whereKeyNot($record->getKey()))
-            ->exists();
+        return $model::query()->when(
+            $record instanceof Model && $record->exists,
+            fn (Builder $query) => $query->whereKeyNot($record->getKey()),
+        );
     }
 
     /**
