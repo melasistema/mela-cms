@@ -18,6 +18,9 @@ use Melasistema\MelaCms\Models\Media;
  *
  * The first needs a nullable foreign key to `mela_media`, the second a JSON
  * column cast to array.
+ *
+ * A file that was deleted from the library is dropped when the form is filled,
+ * so it does not keep the rest of the record from being saved.
  */
 class MediaPicker extends Select
 {
@@ -66,6 +69,38 @@ class MediaPicker extends Select
         $this->imagesOnly = $condition;
 
         return $this;
+    }
+
+    /**
+     * Overridden, rather than set as a hook, so a site can give the field its
+     * own afterStateHydrated(), which then finds only files that exist.
+     */
+    public function callAfterStateHydrated(): static
+    {
+        $this->dropDeletedMedia();
+
+        return parent::callAfterStateHydrated();
+    }
+
+    /**
+     * Only what was saved goes through here: an id sent by the browser is
+     * still refused by the validation.
+     */
+    protected function dropDeletedMedia(): void
+    {
+        $state = $this->getRawState();
+
+        if (blank($state)) {
+            return;
+        }
+
+        $saved = Arr::wrap($state);
+        $existing = Media::query()->findMany($saved, ['id'])->modelKeys();
+        $kept = array_values(array_filter($saved, fn (mixed $id): bool => in_array($id, $existing)));
+
+        if (count($kept) !== count($saved)) {
+            $this->state(is_array($state) ? $kept : null);
+        }
     }
 
     /**

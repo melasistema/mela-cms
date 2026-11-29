@@ -28,9 +28,12 @@ class MediaForm extends Component implements HasActions, HasSchemas
      */
     public array $saved = [];
 
-    public function mount(): void
+    /**
+     * @param  array<string, mixed>|null  $record  What was saved before.
+     */
+    public function mount(?array $record = null): void
     {
-        $this->form->fill();
+        $this->form->fill($record);
     }
 
     public function form(Schema $schema): Schema
