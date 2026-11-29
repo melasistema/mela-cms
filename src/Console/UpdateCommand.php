@@ -11,6 +11,7 @@ use Melasistema\MelaCms\Install\Changelog;
 use Melasistema\MelaCms\Install\ComposerScripts;
 use Melasistema\MelaCms\Install\CoreVersion;
 use Melasistema\MelaCms\Install\Project;
+use Melasistema\MelaCms\Install\Repository;
 use Melasistema\MelaCms\Install\Roles;
 use Melasistema\MelaCms\Install\StorageLink;
 use Melasistema\MelaCms\Install\StubPublisher;
@@ -35,7 +36,7 @@ class UpdateCommand extends Command
      * the agent guides and the template record, and asks about a project file
      * only when the core changed its template.
      */
-    public function handle(Project $project, CoreVersion $core, Changelog $changelog): int
+    public function handle(Project $project, CoreVersion $core, Changelog $changelog, Repository $repository): int
     {
         if ($this->option('check')) {
             return $this->laravel->call($this->check(...));
@@ -46,14 +47,29 @@ class UpdateCommand extends Command
             return $this->laravel->call($this->apply(...));
         }
 
-        return $this->updateCore($project, $core, $changelog) ?? $this->laravel->call($this->apply(...));
+        $result = $this->updateCore($project, $core, $changelog, $repository);
+
+        if ($result !== null) {
+            return $result;
+        }
+
+        $result = $this->laravel->call($this->apply(...));
+        $installed = $core->installed();
+        $committed = $repository->lockedCore(committed: true);
+
+        // An update that stopped halfway, or was not committed yet.
+        if ($committed !== null && $committed !== $installed && $repository->lockedCore() === $installed) {
+            $this->printRoute($installed, $repository);
+        }
+
+        return $result;
     }
 
     /**
      * Move the site to the newest release. Returns null when there is nothing
      * to move, so the installed core is applied in this process.
      */
-    private function updateCore(Project $project, CoreVersion $core, Changelog $changelog): ?int
+    private function updateCore(Project $project, CoreVersion $core, Changelog $changelog, Repository $repository): ?int
     {
         $from = $core->installed();
 
@@ -75,6 +91,10 @@ class UpdateCommand extends Command
             $this->components->info("MelaCMS {$from} is the newest version.");
 
             return null;
+        }
+
+        if (! $this->readyToUpdate($from, $repository)) {
+            return self::FAILURE;
         }
 
         $this->components->info("Updating MelaCMS {$from} → {$latest}");
@@ -115,11 +135,84 @@ class UpdateCommand extends Command
             $this->components->bulletList($entries);
         }
 
-        $this->components->info('Commit the changes and release the site as usual:');
-        $this->line("  fix: update MelaCMS to {$to}");
-        $this->newLine();
+        $this->printRoute($to, $repository);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Say what would mix with the update, or be undone by it, before Composer
+     * changes anything.
+     */
+    private function readyToUpdate(string $installed, Repository $repository): bool
+    {
+        $changed = $repository->changed();
+        $locked = $repository->lockedCore();
+
+        $warnings = array_values(array_filter([
+            $changed !== [] ? 'Files are not committed: '.$this->shortList($changed).'.' : null,
+            $repository->behind() > 0 ? 'The branch is behind its remote. Run `git pull` and `composer install` first.' : null,
+            $locked !== null && $locked !== $installed ? "composer.lock has MelaCMS {$locked}, but {$installed} is installed. Run `composer install` first." : null,
+            $repository->branch() === 'master' ? 'You are on master. An update belongs on development.' : null,
+        ]));
+
+        if ($warnings === []) {
+            return true;
+        }
+
+        $this->components->warn('Before you update:');
+        $this->components->bulletList($warnings);
+
+        return ! $this->input->isInteractive() || $this->components->confirm('Update anyway?');
+    }
+
+    /**
+     * The commands from the updated files to the live site. They are printed,
+     * not run: what is committed and released is the developer's decision.
+     */
+    private function printRoute(string $version, Repository $repository): void
+    {
+        $message = "fix: update MelaCMS to {$version}";
+        $branch = $repository->branch();
+        [$add, $rest] = $repository->split();
+
+        if ($add === []) {
+            $this->components->info('Commit the changes and release the site as usual:');
+            $this->line("  {$message}");
+            $this->newLine();
+
+            return;
+        }
+
+        $commands = ['php artisan test', 'git add '.implode(' ', $add), "git commit -m \"{$message}\"", 'git push'];
+
+        if ($branch === 'development') {
+            array_push($commands, 'git checkout master', 'git pull --ff-only', 'git merge development', 'git push', 'git checkout development');
+        }
+
+        $this->components->info($branch === 'development'
+            ? 'Run these one by one, and go on only when the tests pass. The push to master releases the site:'
+            : 'Run these one by one, and go on only when the tests pass:');
+
+        foreach ($commands as $command) {
+            $this->line("  {$command}");
+        }
+
+        $this->newLine();
+
+        if ($rest !== []) {
+            $this->components->warn('Changed, but not by a core update, so not in the commands: '.$this->shortList($rest).'.');
+        }
+    }
+
+    /**
+     * @param  list<string>  $files
+     */
+    private function shortList(array $files): string
+    {
+        $more = count($files) - 5;
+
+        return implode(', ', array_slice($files, 0, 5)).($more > 0 ? " and {$more} more" : '');
     }
 
     private function apply(Roles $roles, ComposerScripts $composerScripts, StubPublisher $stubs, AgentGuide $agentGuide, StorageLink $storageLink): int
