@@ -1,6 +1,7 @@
 <?php
 
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Filament\Panel;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
@@ -62,6 +63,18 @@ function page(array $attributes = []): Page
         'published_at' => now()->subDay(),
         ...$attributes,
     ]);
+}
+
+/**
+ * What the pages screen answers when the home page was not deleted.
+ */
+function keptHomePage(string $title, string $status): Notification
+{
+    return Notification::make()
+        ->status($status)
+        ->title($title)
+        ->body('<p>The home page cannot be deleted. Choose another one on the Settings page first.</p>')
+        ->persistent();
 }
 
 /**
@@ -420,6 +433,86 @@ it('lets an editor delete a page', function () {
 
     expect(Page::count())->toBe(0);
 });
+
+it('does not delete the home page', function () {
+    $home = page();
+    app(Settings::class)->merge('site', ['home_page' => (string) $home->id]);
+
+    expect($home->delete())->toBeFalse()
+        ->and($home->exists)->toBeTrue()
+        ->and(Page::home()->is($home))->toBeTrue();
+});
+
+it('deletes a page that is not the home page any more', function () {
+    $old = page();
+    $new = page(['slug' => ['en' => 'new']]);
+
+    app(Settings::class)->merge('site', ['home_page' => (string) $old->id]);
+    app(Settings::class)->merge('site', ['home_page' => (string) $new->id]);
+
+    expect($old->delete())->toBeTrue()
+        ->and($new->delete())->toBeFalse();
+
+    app(Settings::class)->merge('site', ['home_page' => null]);
+
+    expect($new->delete())->toBeTrue();
+});
+
+// The home page cannot be changed in the panel then, so it would be stuck.
+it('deletes any page when the core does not serve the pages', function () {
+    $page = page();
+    app(Settings::class)->merge('site', ['home_page' => (string) $page->id]);
+
+    config(['mela-cms.public_pages' => false]);
+
+    expect($page->delete())->toBeTrue();
+});
+
+it('does not offer to delete the home page', function (Role $role) {
+    $this->actingAs(pageUser($role));
+
+    $home = page();
+    $other = page(['slug' => ['en' => 'other']]);
+    app(Settings::class)->merge('site', ['home_page' => (string) $home->id]);
+
+    Livewire::test(ListPages::class)
+        ->assertActionDisabled(TestAction::make('delete')->table($home))
+        ->assertActionEnabled(TestAction::make('delete')->table($other))
+        ->assertSee('The home page cannot be deleted');
+
+    Livewire::test(EditPage::class, ['record' => $home->id])
+        ->assertActionDisabled('delete')
+        ->assertSee('The home page cannot be deleted');
+
+    Livewire::test(EditPage::class, ['record' => $other->id])
+        ->assertActionEnabled('delete')
+        ->assertDontSee('The home page cannot be deleted')
+        ->callAction('delete');
+
+    expect(Page::sole()->is($home))->toBeTrue();
+})->with([Role::Editor, Role::SuperAdmin]);
+
+it('keeps the home page when it is among the pages to delete', function (Role $role) {
+    $this->actingAs(pageUser($role));
+
+    $home = page();
+    $others = [page(['slug' => ['en' => 'one']]), page(['slug' => ['en' => 'two']])];
+    app(Settings::class)->merge('site', ['home_page' => (string) $home->id]);
+
+    Livewire::test(ListPages::class)
+        ->selectTableRecords([$home->id, $others[0]->id, $others[1]->id])
+        ->callAction(TestAction::make('delete')->table()->bulk())
+        ->assertNotified(keptHomePage('Deleted 2 of 3', 'warning'));
+
+    expect(Page::sole()->is($home))->toBeTrue();
+
+    Livewire::test(ListPages::class)
+        ->selectTableRecords([$home->id])
+        ->callAction(TestAction::make('delete')->table()->bulk())
+        ->assertNotified(keptHomePage('Failed to delete', 'danger'));
+
+    expect(Page::sole()->is($home))->toBeTrue();
+})->with([Role::Editor, Role::SuperAdmin]);
 
 it('offers the templates of the site once there is more than one', function () {
     $this->actingAs(pageUser(Role::Editor));

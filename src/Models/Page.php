@@ -50,6 +50,14 @@ class Page extends Model
      */
     public array $translatable = ['title', 'slug', 'body'];
 
+    /**
+     * A policy cannot refuse this: a super-admin passes every policy.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(fn (Page $page): ?bool => $page->isDeletable() ? null : false);
+    }
+
     protected function casts(): array
     {
         return [
@@ -78,6 +86,18 @@ class Page extends Model
     public function isHome(): bool
     {
         return $this->exists && (string) app(Settings::class)->get('site.home_page') === (string) $this->getKey();
+    }
+
+    /**
+     * Not while it is the home page: the root of the site would show nothing.
+     * A site that does not let an admin choose the home page is not held to
+     * this, because there the page could never be deleted.
+     */
+    public function isDeletable(): bool
+    {
+        return ! $this->isHome()
+            || ! config('mela-cms.public_pages')
+            || config('mela-cms.resources.pages') === null;
     }
 
     /**
