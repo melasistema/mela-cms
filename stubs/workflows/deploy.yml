@@ -6,6 +6,10 @@
 # The site is built here (Composer + Vite) and the result is copied to the
 # server, so the host only needs PHP and SSH: no Composer, no Node.
 #
+# The upload goes into DEPLOY_PATH/.mela-next and is checked there. The live
+# files change only once the site is in maintenance mode. The server needs room
+# for a second copy of the site while it deploys.
+#
 # Nothing about the target server is hardcoded. Configure it under
 #   Settings -> Secrets and variables -> Actions
 #     Variables:
@@ -94,8 +98,9 @@ jobs:
       - name: Trim files not needed on the server
         run: rm -rf .git .github node_modules tests
 
-      - name: Deploy with SCP
-        # Copies the built codebase (source + vendor + public/build) to the server.
+      - name: Upload the release
+        # Copies the built codebase (source + vendor + public/build) next to the
+        # live site, which does not change yet.
         # Pinned to a commit SHA because this action receives the SSH key — a
         # mutable ref would let an upstream compromise exfiltrate it.
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
@@ -104,7 +109,9 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           source: "./*"
-          target: ${{ vars.DEPLOY_PATH }}
+          target: ${{ vars.DEPLOY_PATH }}/.mela-next
+          # Empties that directory first: a deploy that failed may have left one.
+          rm: true
 
       - name: Run post-deployment commands on server
         # SHA-pinned for the same reason as scp-action above.
@@ -140,14 +147,44 @@ jobs:
               exit 1
             fi
 
+            # Composer's own check, on the uploaded release: the dependencies may
+            # need a newer PHP than 8.4.
+            if ! "$PHP" .mela-next/vendor/autoload.php; then
+              echo "ERROR: the release cannot run on this server. The live site was not touched." >&2
+              exit 1
+            fi
+
+            # The rendered page is served without loading the site, so no visitor
+            # meets files that are half copied. A 503 page of the site that cannot
+            # be rendered this way leaves plain maintenance mode.
+            down() {
+              "$PHP" artisan down --render="errors::503" --secret="$MAINTENANCE_TOKEN" \
+                || "$PHP" artisan down --secret="$MAINTENANCE_TOKEN"
+            }
+
+            # The code that is live closes the site. It is missing on the first
+            # deploy, and it must not block the deploy that repairs it.
+            DOWN=no
+            if [ -f artisan ]; then
+              if down; then
+                DOWN=yes
+              else
+                echo "WARNING: the live code could not start maintenance mode. The new code does it after the copy."
+              fi
+            fi
+
             # The caches of the previous release describe its config, routes and
             # events. Artisan itself can fail on them with the new code, so they
-            # go before the first artisan command. All three are rebuilt below.
+            # go before it arrives. All three are rebuilt below.
             rm -f bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php
 
-            # With set -e, a failed migration leaves the site in maintenance (safe)
-            # rather than bringing a broken build back up.
-            "$PHP" artisan down --secret="$MAINTENANCE_TOKEN"
+            # With set -e, a failed copy or migration leaves the site in
+            # maintenance (safe) rather than bringing a broken build back up.
+            (cd .mela-next && tar -cf - ./*) | tar -xf -
+
+            if [ "$DOWN" = no ]; then
+              down
+            fi
 
             # Runs the site's own migrations and the MelaCMS core migrations.
             "$PHP" artisan migrate --force
@@ -160,5 +197,7 @@ jobs:
             "$PHP" artisan event:cache
 
             "$PHP" artisan up
+
+            rm -rf .mela-next
 
             echo "Deployment completed successfully!"
