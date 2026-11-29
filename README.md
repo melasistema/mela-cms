@@ -95,7 +95,7 @@ On your machine, in the site, on the `development` branch:
 php artisan mela:update
 ```
 
-It requires the newest release, applies it, and prints the commit message to release the site with. Never update on the server. [How updates work →](https://docs.mela-cms.melasistema.com/v1/guide/updating)
+It requires the newest release, applies it, and prints the commands that test, commit and release it. Never update on the server. [How updates work →](https://docs.mela-cms.melasistema.com/v1/guide/updating)
 
 ## Contributing
 
