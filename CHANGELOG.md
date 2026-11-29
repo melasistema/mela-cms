@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.4](https://github.com/melasistema/mela-cms/compare/v0.12.3...v0.12.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* refuse to delete the current home page ([#36](https://github.com/melasistema/mela-cms/issues/36)) ([3d7afb8](https://github.com/melasistema/mela-cms/commit/3d7afb8724e9716b7d12072286e5eff58ea89105))
+
 ## [0.12.3](https://github.com/melasistema/mela-cms/compare/v0.12.2...v0.12.3) (2026-11-29)
 
 
