@@ -9,6 +9,9 @@
 #      Client sites get the new version with
 #      `composer update melasistema/mela-cms`.
 #
+# Merging the release PR does not test the same code a second time: see the
+# `tested` job. Whenever it cannot be sure, the tests run.
+#
 # Settings live in release-please-config.json; the last released version is
 # tracked in .release-please-manifest.json (maintained by release-please).
 #
@@ -26,13 +29,59 @@ permissions:
   contents: read
 
 jobs:
+  # Answers "true" only when both are certain: this push modified nothing but
+  # what release-please writes, and the Release run of the commit it was made
+  # on passed. A release PR can be merged while master is red, so the first
+  # alone is not enough. Anything else, an error included, means "test it".
+  tested:
+    name: Already tested?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      result: ${{ steps.check.outputs.result }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          # "modified" also refuses a file renamed to one of these names.
+          only_release_files=$(gh api "repos/$GH_REPO/compare/$BEFORE...$AFTER" --jq '
+            .status == "ahead" and (.files | length > 0) and
+            (.files | all(.status == "modified" and
+              (.filename == "CHANGELOG.md" or .filename == ".release-please-manifest.json")))
+          ') || only_release_files=unknown
+
+          previous=$(gh api "repos/$GH_REPO/actions/workflows/release.yml/runs?head_sha=$BEFORE&event=push&branch=master" --jq '
+            .workflow_runs[0].conclusion // "none"
+          ') || previous=unknown
+
+          echo "Only release files changed: $only_release_files. Previous run: $previous."
+
+          if [ "$only_release_files" = true ] && [ "$previous" = success ]; then
+            echo "result=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=false" >> "$GITHUB_OUTPUT"
+          fi
+
   ci:
     name: CI
+    needs: tested
+    # Also when the job above failed: no answer means "test it".
+    if: ${{ !cancelled() && needs.tested.outputs.result != 'true' }}
     uses: ./.github/workflows/ci.yml
 
   release-please:
     name: Release
-    needs: ci
+    needs: [tested, ci]
+    # A skipped CI is accepted only with the answer that skipped it.
+    if: >-
+      ${{ !cancelled() && (needs.ci.result == 'success' ||
+      (needs.ci.result == 'skipped' && needs.tested.outputs.result == 'true')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
