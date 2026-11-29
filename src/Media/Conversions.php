@@ -32,19 +32,65 @@ class Conversions
      * `height` and `conversions` on the model without saving it.
      *
      * A file that cannot be read as an image, or an image too large for the
-     * memory limit, is left with the original only: an upload does not fail
-     * because of it.
+     * memory limit, is left with what it had: an upload does not fail because
+     * of it.
      */
     public function generate(Media $media): void
     {
-        $this->remove($media);
+        $old = $media->conversions ?? [];
 
+        try {
+            foreach ($this->make($media) as $problem) {
+                report($problem);
+            }
+
+            $this->removeObsolete($media, $old);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    /**
+     * Make the sizes of a file of the library again and save it. The sizes
+     * that are no longer used are deleted last, when nothing points to them.
+     *
+     * @return array<Throwable> What went wrong. A size that could not be made is kept as it was.
+     */
+    public function regenerate(Media $media): array
+    {
+        $problems = [];
+
+        try {
+            $old = $media->conversions ?? [];
+            $problems = $this->make($media);
+
+            $media->save();
+
+            $this->removeObsolete($media, $old);
+        } catch (Throwable $exception) {
+            $problems[] = $exception;
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Write the sizes and set them on the model. Deletes nothing that is in
+     * use: what cannot be made stays as it was.
+     *
+     * @return array<Throwable> What went wrong.
+     */
+    protected function make(Media $media): array
+    {
         if (! in_array($media->mime_type, static::CONVERTIBLE, true)) {
-            return;
+            $media->conversions = null;
+
+            return [];
         }
 
         try {
-            $binary = $media->storage()->get($media->path);
+            $binary = $media->storage()->get($media->path)
+                ?? throw new RuntimeException("The file [{$media->path}] cannot be read.");
 
             // A fatal error for exceeding the memory limit cannot be caught,
             // so an image too large to decode is not decoded at all.
@@ -58,16 +104,27 @@ class Conversions
             }
 
             $image = $this->manager()->decodeBinary($binary);
+        } catch (Throwable $exception) {
+            return [$exception];
+        }
 
-            $media->width = $image->width();
-            $media->height = $image->height();
+        $media->width = $image->width();
+        $media->height = $image->height();
 
-            // Resizing would keep the first frame only. The original still moves.
-            if ($image->isAnimated()) {
-                return;
-            }
+        // Resizing would keep the first frame only. The original still moves.
+        if ($image->isAnimated()) {
+            $media->conversions = null;
 
-            foreach (config('mela-cms.media.conversions') as $name => $size) {
+            return [];
+        }
+
+        $conversions = [];
+        $problems = [];
+
+        foreach (config('mela-cms.media.conversions') as $name => $size) {
+            $old = $media->conversions[$name] ?? null;
+
+            try {
                 $resized = clone $image;
 
                 isset($size['width'], $size['height'])
@@ -75,17 +132,60 @@ class Conversions
                     : $resized->scaleDown($size['width'] ?? null, $size['height'] ?? null);
 
                 $path = $this->path($media, $name);
+                $contents = (string) $resized->encode(new WebpEncoder(config('mela-cms.media.quality')));
+            } catch (Throwable $exception) {
+                $problems[] = $exception;
+                $conversions[$name] = $old;
 
-                $media->storage()->put($path, (string) $resized->encode(new WebpEncoder(config('mela-cms.media.quality'))));
-
-                $media->conversions = [
-                    ...$media->conversions ?? [],
-                    $name => ['path' => $path, 'width' => $resized->width(), 'height' => $resized->height()],
-                ];
+                continue;
             }
-        } catch (Throwable $exception) {
-            report($exception);
+
+            try {
+                $this->write($media, $path, $contents);
+
+                $conversions[$name] = ['path' => $path, 'width' => $resized->width(), 'height' => $resized->height()];
+            } catch (Throwable $exception) {
+                $problems[] = $exception;
+                $conversions[$name] = $old !== null && $media->storage()->exists($old['path']) ? $old : null;
+            }
         }
+
+        $media->conversions = array_filter($conversions) ?: null;
+
+        return $problems;
+    }
+
+    /**
+     * Write a size over the one that may be there. When the disk stops half
+     * way, what it left is deleted, so that nothing points to a broken image.
+     * A file it did not touch (no permission, no connection) stays.
+     */
+    protected function write(Media $media, string $path, string $contents): void
+    {
+        $before = $this->size($media, $path);
+
+        try {
+            $written = $media->storage()->put($path, $contents);
+        } catch (Throwable $exception) {
+            $written = false;
+        }
+
+        if ($written) {
+            return;
+        }
+
+        if ($this->size($media, $path) !== $before) {
+            $media->storage()->delete($path);
+        }
+
+        throw new RuntimeException("The size [{$path}] could not be written.", previous: $exception ?? null);
+    }
+
+    protected function size(Media $media, string $path): ?int
+    {
+        clearstatcache();
+
+        return $media->storage()->exists($path) ? $media->storage()->size($path) : null;
     }
 
     /**
@@ -104,11 +204,16 @@ class Conversions
         return $width * $height * static::BYTES_PER_PIXEL * 3 < $limit - memory_get_usage();
     }
 
-    protected function remove(Media $media): void
+    /**
+     * @param  array<string, array{path: string, width: int, height: int}>  $old
+     */
+    protected function removeObsolete(Media $media, array $old): void
     {
-        $media->storage()->delete(array_column($media->conversions ?? [], 'path'));
+        $obsolete = array_diff(array_column($old, 'path'), array_column($media->conversions ?? [], 'path'));
 
-        $media->conversions = null;
+        if ($obsolete !== [] && ! $media->storage()->delete(array_values($obsolete))) {
+            throw new RuntimeException('These sizes are no longer used and could not be deleted: '.implode(', ', $obsolete));
+        }
     }
 
     protected function path(Media $media, string $conversion): string
