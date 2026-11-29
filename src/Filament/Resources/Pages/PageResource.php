@@ -19,6 +19,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Melasistema\MelaCms\Enums\PublicationStatus;
 use Melasistema\MelaCms\Filament\Forms\MediaPicker;
@@ -43,6 +44,8 @@ use Melasistema\MelaCms\Models\Page;
  */
 class PageResource extends Resource
 {
+    protected const string HOME_PAGE_KEPT = 'The home page cannot be deleted. Choose another one on the Settings page first.';
+
     protected static ?string $model = Page::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
@@ -70,11 +73,11 @@ class PageResource extends Resource
             ->recordActions([
                 static::viewOnSiteAction(),
                 EditAction::make(),
-                DeleteAction::make(),
+                static::deleteAction(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    static::deleteBulkAction(),
                 ]),
             ]);
     }
@@ -172,6 +175,27 @@ class PageResource extends Resource
             ->color('gray')
             ->url(fn (Page $record): string => $record->url(), shouldOpenInNewTab: true)
             ->visible(fn (): bool => (bool) config('mela-cms.public_pages'));
+    }
+
+    /**
+     * Deletes the page, unless it is the home page.
+     */
+    public static function deleteAction(): DeleteAction
+    {
+        return DeleteAction::make()
+            ->disabled(fn (Page $record): bool => ! $record->isDeletable())
+            ->tooltip(fn (Page $record): ?string => $record->isDeletable() ? null : static::HOME_PAGE_KEPT);
+    }
+
+    /**
+     * Deletes the chosen pages and keeps the home page, saying so.
+     */
+    public static function deleteBulkAction(): DeleteBulkAction
+    {
+        return DeleteBulkAction::make()
+            ->authorizeIndividualRecords(fn (Page $record): Response => $record->isDeletable()
+                ? Response::allow()
+                : Response::deny(static::HOME_PAGE_KEPT));
     }
 
     public static function getPages(): array
