@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.3](https://github.com/melasistema/mela-cms/compare/v0.12.2...v0.12.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* let a form be saved after a file or page it points to was deleted ([#34](https://github.com/melasistema/mela-cms/issues/34)) ([4bc1a50](https://github.com/melasistema/mela-cms/commit/4bc1a5024f0f52930a9d4d051637e36ccf429927))
+
 ## [0.12.2](https://github.com/melasistema/mela-cms/compare/v0.12.1...v0.12.2) (2026-11-29)
 
 
