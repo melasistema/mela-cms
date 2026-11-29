@@ -489,6 +489,49 @@ it('lets an admin choose the home page', function () {
     Livewire::test(ListPages::class)->assertSee('Home page');
 });
 
+it('saves the settings after the home page was deleted', function () {
+    $this->actingAs(pageUser(Role::Admin));
+
+    $gone = page();
+    app(Settings::class)->set('site', ['home_page' => $gone->id]);
+    Page::query()->whereKey($gone->id)->delete();
+
+    Livewire::test(ManageSettings::class)
+        ->assertSet('data.home_page', null)
+        ->fillForm(['contact.phone' => '2'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->get('site.home_page'))->toBeNull()
+        ->and(app(Settings::class)->get('site.contact.phone'))->toBe('2');
+});
+
+it('does not accept a home page that does not exist', function () {
+    $this->actingAs(pageUser(Role::Admin));
+
+    Livewire::test(ManageSettings::class)
+        ->fillForm(['home_page' => 999])
+        ->call('save')
+        ->assertHasFormErrors(['home_page']);
+});
+
+it('saves a page after its search engine image was deleted', function () {
+    $this->actingAs(pageUser(Role::Editor));
+
+    $gone = Media::fromFile(UploadedFile::fake()->image('gone.jpg')->store('media', 'public'));
+    $page = page(['seo' => ['image' => $gone->id, 'title' => ['en' => 'Studio']]]);
+    $gone->delete();
+
+    Livewire::test(EditPage::class, ['record' => $page->id])
+        ->fillForm(['title.en' => 'About the studio'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($page->refresh()->seo['image'])->toBeNull()
+        ->and($page->seo['title']['en'])->toBe('Studio')
+        ->and($page->title)->toBe('About the studio');
+});
+
 it('warns on the Settings page when a route of the site takes the root', function () {
     $this->actingAs(pageUser(Role::Admin));
 

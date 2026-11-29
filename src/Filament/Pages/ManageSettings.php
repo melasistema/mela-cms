@@ -83,6 +83,13 @@ class ManageSettings extends SettingsPage
                         ->helperText('The page shown at the root of the site.')
                         ->options(fn (): array => Page::query()->get()->mapWithKeys(fn (Page $page): array => [$page->getKey() => $page->title])->all())
                         ->searchable()
+                        // A page that was deleted would fail the validation of
+                        // the whole form.
+                        ->afterStateHydrated(function (Select $component, mixed $state): void {
+                            if (filled($state) && Page::query()->whereKey($state)->doesntExist()) {
+                                $component->state(null);
+                            }
+                        })
                         ->visible(fn (): bool => static::servesPages()),
                     Callout::make('The site has its own route for /')
                         ->key('home_route')

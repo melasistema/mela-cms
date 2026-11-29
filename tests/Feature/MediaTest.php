@@ -319,6 +319,70 @@ it('does not accept a document where an image is asked', function () {
         ->assertHasFormErrors(['cover_id']);
 });
 
+it('drops a deleted file when the form is filled, so the rest can be saved', function () {
+    $first = image('First.jpg');
+    $gone = image('Gone.jpg');
+    $last = image('Last.jpg');
+    $gone->delete();
+
+    Livewire::test(MediaForm::class, ['record' => [
+        'cover_id' => $gone->id,
+        'gallery' => [$last->id, $gone->id, $first->id],
+    ]])
+        ->assertSet('data.cover_id', null)
+        ->assertSet('data.gallery', [$last->id, $first->id])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSet('saved.cover_id', null)
+        ->assertSet('saved.gallery', [$last->id, $first->id]);
+});
+
+it('saves an empty gallery when all its files were deleted', function () {
+    $gone = image();
+    $gone->delete();
+
+    Livewire::test(MediaForm::class, ['record' => ['gallery' => [$gone->id]]])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSet('saved.gallery', []);
+});
+
+it('drops a deleted file also when the field has its own hydration hook', function () {
+    $gone = image();
+    $gone->delete();
+
+    MediaPicker::configureUsing(
+        fn (MediaPicker $field) => $field->afterStateHydrated(fn () => null),
+        during: fn () => Livewire::test(MediaForm::class, ['record' => ['cover_id' => $gone->id]])
+            ->assertSet('data.cover_id', null),
+    );
+});
+
+it('does not accept a file that does not exist', function () {
+    $photo = image();
+
+    Livewire::test(MediaForm::class)
+        ->fillForm(['cover_id' => 999, 'gallery' => [$photo->id, 999]])
+        ->call('save')
+        ->assertHasFormErrors(['cover_id', 'gallery']);
+});
+
+it('saves the settings after the share image was deleted', function () {
+    $this->actingAs(mediaUser(Role::Admin));
+
+    $gone = image();
+    app(Settings::class)->set('site', ['share_image' => $gone->id, 'contact' => ['phone' => '1']]);
+    $gone->delete();
+
+    Livewire::test(ManageSettings::class)
+        ->fillForm(['contact.phone' => '2'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->get('site.share_image'))->toBeNull()
+        ->and(app(Settings::class)->get('site.contact.phone'))->toBe('2');
+});
+
 it('uploads a new file from the picker and picks it', function () {
     $livewire = Livewire::test(MediaForm::class)
         ->callAction(TestAction::make('createOption')->schemaComponent('cover_id'), [
