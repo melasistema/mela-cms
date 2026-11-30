@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.14.0](https://github.com/melasistema/mela-cms/compare/v0.13.1...v0.14.0) (2026-11-30)
+
+
+### Features
+
+* fall back to the next site language that has a text ([750b9d2](https://github.com/melasistema/mela-cms/commit/750b9d22bd0f86a541f08fed892d57085b3d5cf3))
+* print the images of a rich text in their sizes ([1f1cf84](https://github.com/melasistema/mela-cms/commit/1f1cf8468f3dd8beea148574b9aedc574a205161))
+* show the texts of the core in the admin language ([6137048](https://github.com/melasistema/mela-cms/commit/613704855ca7d4ff3bd7287799bafc332777172d))
+
+
+### Bug Fixes
+
+* announce a record only in the languages it is written in ([d4cc262](https://github.com/melasistema/mela-cms/commit/d4cc262516868de6ce73687fb4eee4efa5264e3e))
+* fall back to another language when a rich text is empty ([e8de548](https://github.com/melasistema/mela-cms/commit/e8de548574499f4ce527ad19687fc25414a90778))
+* keep a key removed from a key-value setting removed ([eea658c](https://github.com/melasistema/mela-cms/commit/eea658cc7041c88e400c784eeaed37fdf70a8e6b))
+* keep the page of a list in its canonical address ([0130dc3](https://github.com/melasistema/mela-cms/commit/0130dc343c2d0fa512167f91baad1e13eddcd7dd))
+
 ## [0.13.1](https://github.com/melasistema/mela-cms/compare/v0.13.0...v0.13.1) (2026-11-29)
 
 
