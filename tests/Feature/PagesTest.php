@@ -217,7 +217,7 @@ it('shows a placeholder at the root until there is a home page to show', functio
         ->assertSee('This site has no home page yet.')
         ->assertSee('<meta name="robots" content="noindex">', false)
         ->assertDontSee('Settings page');
-    $this->get('/it')->assertOk()->assertSee('This site has no home page yet.');
+    $this->get('/it')->assertOk()->assertSee('Questo sito non ha ancora una pagina iniziale.');
 
     $draft = page(['published_at' => null]);
     app(Settings::class)->merge('site', ['home_page' => (string) $draft->id]);

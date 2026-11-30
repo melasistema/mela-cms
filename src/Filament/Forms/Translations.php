@@ -7,6 +7,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Languages;
 
 /**
@@ -34,7 +35,7 @@ class Translations
             return Group::make(static::fieldsFor($languages->default(), $fields, isDefault: true));
         }
 
-        return Tabs::make('Translations')->tabs(array_map(
+        return Tabs::make(Labels::get('languages.translations'))->tabs(array_map(
             fn (string $locale) => Tab::make(Languages::name($locale))
                 ->schema(static::fieldsFor($locale, $fields, $locale === $languages->default())),
             $languages->all(),

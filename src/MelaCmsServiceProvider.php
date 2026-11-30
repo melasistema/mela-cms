@@ -62,6 +62,7 @@ class MelaCmsServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'mela-cms');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'mela-cms');
 
         // Last of the global middleware: after the proxies are trusted, before
         // the request is routed.

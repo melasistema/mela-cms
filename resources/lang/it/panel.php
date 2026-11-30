@@ -1,0 +1,133 @@
+<?php
+
+return [
+    'pages' => [
+        'singular' => 'pagina',
+        'plural' => 'pagine',
+        'title' => 'Titolo',
+        'address' => 'Indirizzo',
+        'address_help' => 'L\'indirizzo della pagina sul sito, dopo il dominio. Una lingua lasciata vuota usa l\'indirizzo della lingua predefinita.',
+        'text' => 'Testo',
+        'published_at' => 'Data di pubblicazione',
+        'published_at_help' => 'Vuota: una bozza, vista solo da chi ha effettuato l\'accesso. Una data futura: pubblica da quella data.',
+        'template' => 'Modello',
+        'template_help' => 'L\'aspetto della pagina sul sito.',
+        'template_default' => 'Predefinito',
+        'cover' => 'Immagine di copertina',
+        'home' => 'Pagina iniziale',
+        'status' => 'Stato',
+        'updated_at' => 'Ultima modifica',
+        'view' => 'Visualizza',
+        'home_kept' => 'La pagina iniziale non può essere eliminata. Prima scegline un\'altra nella pagina Impostazioni.',
+    ],
+
+    'status' => [
+        'draft' => 'Bozza',
+        'scheduled' => 'Programmato',
+        'published' => 'Pubblicato',
+    ],
+
+    'media' => [
+        'singular' => 'file',
+        'plural' => 'media',
+        'navigation' => 'Media',
+        'type' => 'Tipo',
+        'images' => 'Immagini',
+        'documents' => 'Documenti',
+        'name' => 'Nome',
+        'alt' => 'Testo alternativo',
+        'alt_help' => 'Cosa mostra l\'immagine, per chi non può vederla e per i motori di ricerca.',
+        'upload' => 'Carica',
+        'files' => 'File',
+        'uploaded' => '{1} 1 file caricato|[2,*] :count file caricati',
+    ],
+
+    'users' => [
+        'singular' => 'utente',
+        'plural' => 'utenti',
+        'name' => 'Nome',
+        'email' => 'Email',
+        'password' => 'Password',
+        'password_help' => 'Lascia vuoto per mantenere la password attuale.',
+        'role' => 'Ruolo',
+    ],
+
+    'roles' => [
+        'super-admin' => 'Super amministratore',
+        'admin' => 'Amministratore',
+        'editor' => 'Redattore',
+    ],
+
+    'languages' => [
+        'title' => 'Lingue',
+        'locales' => 'Lingue del sito',
+        'locales_help' => 'Le lingue in cui il sito è pubblicato.',
+        'default' => 'Lingua predefinita',
+        'default_help' => 'Si trova alla radice del sito. Ogni altra lingua ha il proprio indirizzo.',
+        'admin' => 'Lingua del pannello',
+        'admin_help' => 'La lingua di questo pannello. Non deve essere per forza una lingua del sito.',
+        'translations' => 'Traduzioni',
+    ],
+
+    'slug' => [
+        'path_format' => 'Usa lettere minuscole, numeri e trattini, con una barra tra due livelli.',
+        'format' => 'Usa solo lettere minuscole, numeri e trattini.',
+        'reserved' => 'Questo indirizzo è già usato dal sito.',
+        'taken' => 'Un altro elemento risponde già a questo indirizzo in :language. Una lingua lasciata vuota usa l\'indirizzo di un\'altra lingua: scrivine uno per :language, qui o nell\'altro elemento.',
+    ],
+
+    'seo' => [
+        'section' => 'Motori di ricerca',
+        'section_help' => 'Facoltativo. In mancanza si usano il titolo, l\'immagine di copertina e la descrizione del sito.',
+        'title' => 'Titolo',
+        'title_help' => 'Mostrato nei risultati di ricerca e nella scheda del browser, al posto del titolo.',
+        'description' => 'Descrizione',
+        'description_help' => 'Una o due frasi mostrate sotto il titolo nei risultati di ricerca.',
+        'image' => 'Immagine per la condivisione',
+        'image_help' => 'Mostrata quando l\'indirizzo viene condiviso su un social network, al posto dell\'immagine di copertina.',
+        'noindex' => 'Escludi dai motori di ricerca',
+        'noindex_help' => 'La pagina resta raggiungibile, ma si chiede ai motori di ricerca di non elencarla e non compare nella sitemap.',
+    ],
+
+    'settings' => [
+        'title' => 'Impostazioni',
+        'site' => 'Sito',
+        'name' => 'Nome del sito',
+        'description' => 'Descrizione',
+        'description_help' => 'Una o due frasi sul sito. I motori di ricerca la mostrano per le pagine senza una propria descrizione.',
+        'home_page' => 'Pagina iniziale',
+        'home_page_help' => 'La pagina mostrata alla radice del sito.',
+        'home_route' => 'Il sito ha una propria route per /',
+        'home_route_help' => 'La pagina scelta qui quindi non è mostrata alla radice del sito. Per mostrarla, uno sviluppatore toglie la route / da routes/web.php.',
+        'image' => 'Immagine per la condivisione',
+        'image_help' => 'Mostrata quando una pagina senza una propria immagine viene condivisa su un social network.',
+        'title_format' => 'Formato del titolo',
+        'title_format_help' => 'Come il titolo di una pagina è scritto nei risultati di ricerca e nella scheda del browser. :title è il titolo della pagina, :site il nome del sito.',
+        'noindex' => 'Chiedi ai motori di ricerca di non elencare il sito',
+        'noindex_help' => 'Per un sito non ancora pronto. Ogni pagina chiede di non essere elencata e la sitemap è disattivata.',
+        'contact' => 'Contatti',
+        'email' => 'Email',
+        'phone' => 'Telefono',
+        'address' => 'Indirizzo',
+        'social' => 'Profili social',
+        'social_help' => 'L\'indirizzo completo di ogni profilo. Lascia vuoto ciò che il sito non ha.',
+    ],
+
+    'core' => [
+        'development' => 'Una copia di sviluppo del core, non una versione pubblicata.',
+        'version' => 'Versione :version',
+        'check' => 'Cerca una nuova versione',
+        'available' => 'È disponibile MelaCMS :version',
+        'available_help' => 'Esegui questo comando nel progetto, sul tuo computer, poi fai il commit e pubblica il sito come al solito.',
+        'whats_new' => 'Novità della versione :version',
+        'check_failed' => 'Impossibile cercare una nuova versione',
+        'newest' => 'MelaCMS :version è la versione più recente',
+        'built_with' => 'Realizzato con :name',
+    ],
+
+    'no_home' => [
+        'text' => 'Questo sito non ha ancora una pagina iniziale.',
+        'choose' => 'Scegline una nella pagina Impostazioni del :admin, tra le pagine pubblicate.',
+        'admin' => 'pannello',
+    ],
+];

@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Melasistema\MelaCms\Concerns\HasSeo;
 use Melasistema\MelaCms\Concerns\HasSlug;
 use Melasistema\MelaCms\Concerns\Publishable;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Languages;
 use Melasistema\MelaCms\Settings;
 use Spatie\Translatable\HasTranslations;
@@ -173,13 +174,13 @@ class Page extends Model
      */
     public static function templates(): array
     {
-        $templates = ['default' => 'Default'];
+        $templates = ['default' => Labels::get('pages.template_default')];
 
         foreach (app('view')->getFinder()->getPaths() as $path) {
             foreach (glob($path.'/pages/*.blade.php') ?: [] as $file) {
                 $name = basename($file, '.blade.php');
 
-                $templates[$name] = Str::headline($name);
+                $templates[$name] ??= Str::headline($name);
             }
         }
 

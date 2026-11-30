@@ -1,0 +1,133 @@
+<?php
+
+return [
+    'pages' => [
+        'singular' => 'page',
+        'plural' => 'pages',
+        'title' => 'Title',
+        'address' => 'Address',
+        'address_help' => 'The address of the page on the site, after the domain. A language left empty uses the address of the default language.',
+        'text' => 'Text',
+        'published_at' => 'Published on',
+        'published_at_help' => 'Empty: a draft, seen only by who is logged in. A date to come: public from that date.',
+        'template' => 'Template',
+        'template_help' => 'How the page looks on the site.',
+        'template_default' => 'Default',
+        'cover' => 'Cover image',
+        'home' => 'Home page',
+        'status' => 'Status',
+        'updated_at' => 'Last change',
+        'view' => 'View',
+        'home_kept' => 'The home page cannot be deleted. Choose another one on the Settings page first.',
+    ],
+
+    'status' => [
+        'draft' => 'Draft',
+        'scheduled' => 'Scheduled',
+        'published' => 'Published',
+    ],
+
+    'media' => [
+        'singular' => 'file',
+        'plural' => 'media',
+        'navigation' => 'Media',
+        'type' => 'Type',
+        'images' => 'Images',
+        'documents' => 'Documents',
+        'name' => 'Name',
+        'alt' => 'Alternative text',
+        'alt_help' => 'What the image shows, for people who cannot see it and for search engines.',
+        'upload' => 'Upload',
+        'files' => 'Files',
+        'uploaded' => '{1} 1 file uploaded|[2,*] :count files uploaded',
+    ],
+
+    'users' => [
+        'singular' => 'user',
+        'plural' => 'users',
+        'name' => 'Name',
+        'email' => 'Email',
+        'password' => 'Password',
+        'password_help' => 'Leave empty to keep the current password.',
+        'role' => 'Role',
+    ],
+
+    'roles' => [
+        'super-admin' => 'Super admin',
+        'admin' => 'Admin',
+        'editor' => 'Editor',
+    ],
+
+    'languages' => [
+        'title' => 'Languages',
+        'locales' => 'Site languages',
+        'locales_help' => 'The languages the site is published in.',
+        'default' => 'Default language',
+        'default_help' => 'Served at the root of the site. Every other language gets its own address.',
+        'admin' => 'Admin panel language',
+        'admin_help' => 'The language of this panel. It does not have to be a site language.',
+        'translations' => 'Translations',
+    ],
+
+    'slug' => [
+        'path_format' => 'Use lowercase letters, numbers and hyphens, with a slash between two levels.',
+        'format' => 'Use lowercase letters, numbers and hyphens only.',
+        'reserved' => 'This address is already used by the site.',
+        'taken' => 'Another record already answers this address in :language. A language left empty uses the address of another language: write one for :language, here or in the other record.',
+    ],
+
+    'seo' => [
+        'section' => 'Search engines',
+        'section_help' => 'Optional. Without these the title, the cover image and the description of the site are used.',
+        'title' => 'Title',
+        'title_help' => 'Shown in search results and in the browser tab, in place of the title.',
+        'description' => 'Description',
+        'description_help' => 'One or two sentences shown under the title in search results.',
+        'image' => 'Share image',
+        'image_help' => 'Shown when the address is shared on a social network, in place of the cover image.',
+        'noindex' => 'Keep out of search engines',
+        'noindex_help' => 'The page stays reachable, but search engines are asked not to list it and it is left out of the sitemap.',
+    ],
+
+    'settings' => [
+        'title' => 'Settings',
+        'site' => 'Site',
+        'name' => 'Site name',
+        'description' => 'Description',
+        'description_help' => 'One or two sentences about the site. Search engines show it for pages without a description of their own.',
+        'home_page' => 'Home page',
+        'home_page_help' => 'The page shown at the root of the site.',
+        'home_route' => 'The site has its own route for /',
+        'home_route_help' => 'So the page chosen here is not shown at the root of the site. To show it, a developer removes the / route from routes/web.php.',
+        'image' => 'Share image',
+        'image_help' => 'Shown when a page without an image of its own is shared on a social network.',
+        'title_format' => 'Title format',
+        'title_format_help' => 'How the title of a page is written in search results and in the browser tab. :title is the title of the page, :site the name of the site.',
+        'noindex' => 'Ask search engines not to list the site',
+        'noindex_help' => 'For a site that is not ready yet. Every page asks not to be listed and the sitemap is switched off.',
+        'contact' => 'Contact',
+        'email' => 'Email',
+        'phone' => 'Phone',
+        'address' => 'Address',
+        'social' => 'Social profiles',
+        'social_help' => 'The full address of each profile. Leave empty what the site does not have.',
+    ],
+
+    'core' => [
+        'development' => 'A development copy of the core, not a release.',
+        'version' => 'Version :version',
+        'check' => 'Check for a new version',
+        'available' => 'MelaCMS :version is available',
+        'available_help' => 'Run this command in the project, on your computer, then commit and release the site as usual.',
+        'whats_new' => 'What\'s new in :version',
+        'check_failed' => 'Could not look for a new version',
+        'newest' => 'MelaCMS :version is the newest version',
+        'built_with' => 'Built with :name',
+    ],
+
+    'no_home' => [
+        'text' => 'This site has no home page yet.',
+        'choose' => 'Choose one on the Settings page of the :admin, among the published pages.',
+        'admin' => 'admin',
+    ],
+];

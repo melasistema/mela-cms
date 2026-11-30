@@ -1,0 +1,133 @@
+<?php
+
+return [
+    'pages' => [
+        'singular' => 'Seite',
+        'plural' => 'Seiten',
+        'title' => 'Titel',
+        'address' => 'Adresse',
+        'address_help' => 'Die Adresse der Seite auf der Website, nach der Domain. Eine leer gelassene Sprache verwendet die Adresse der Standardsprache.',
+        'text' => 'Text',
+        'published_at' => 'Veröffentlicht am',
+        'published_at_help' => 'Leer: ein Entwurf, nur für angemeldete Benutzer sichtbar. Ein Datum in der Zukunft: öffentlich ab diesem Datum.',
+        'template' => 'Vorlage',
+        'template_help' => 'Wie die Seite auf der Website aussieht.',
+        'template_default' => 'Standard',
+        'cover' => 'Titelbild',
+        'home' => 'Startseite',
+        'status' => 'Status',
+        'updated_at' => 'Letzte Änderung',
+        'view' => 'Ansehen',
+        'home_kept' => 'Die Startseite kann nicht gelöscht werden. Zuerst auf der Seite Einstellungen eine andere wählen.',
+    ],
+
+    'status' => [
+        'draft' => 'Entwurf',
+        'scheduled' => 'Geplant',
+        'published' => 'Veröffentlicht',
+    ],
+
+    'media' => [
+        'singular' => 'Datei',
+        'plural' => 'Medien',
+        'navigation' => 'Medien',
+        'type' => 'Typ',
+        'images' => 'Bilder',
+        'documents' => 'Dokumente',
+        'name' => 'Name',
+        'alt' => 'Alternativtext',
+        'alt_help' => 'Was das Bild zeigt, für Menschen, die es nicht sehen können, und für Suchmaschinen.',
+        'upload' => 'Hochladen',
+        'files' => 'Dateien',
+        'uploaded' => '{1} 1 Datei hochgeladen|[2,*] :count Dateien hochgeladen',
+    ],
+
+    'users' => [
+        'singular' => 'Benutzer',
+        'plural' => 'Benutzer',
+        'name' => 'Name',
+        'email' => 'E-Mail',
+        'password' => 'Passwort',
+        'password_help' => 'Leer lassen, um das aktuelle Passwort zu behalten.',
+        'role' => 'Rolle',
+    ],
+
+    'roles' => [
+        'super-admin' => 'Super-Administrator',
+        'admin' => 'Administrator',
+        'editor' => 'Redakteur',
+    ],
+
+    'languages' => [
+        'title' => 'Sprachen',
+        'locales' => 'Sprachen der Website',
+        'locales_help' => 'Die Sprachen, in denen die Website veröffentlicht wird.',
+        'default' => 'Standardsprache',
+        'default_help' => 'Liegt im Stammverzeichnis der Website. Jede andere Sprache hat ihre eigene Adresse.',
+        'admin' => 'Sprache der Verwaltung',
+        'admin_help' => 'Die Sprache dieser Verwaltung. Sie muss keine Sprache der Website sein.',
+        'translations' => 'Übersetzungen',
+    ],
+
+    'slug' => [
+        'path_format' => 'Nur Kleinbuchstaben, Zahlen und Bindestriche verwenden, mit einem Schrägstrich zwischen zwei Ebenen.',
+        'format' => 'Nur Kleinbuchstaben, Zahlen und Bindestriche verwenden.',
+        'reserved' => 'Diese Adresse wird bereits von der Website verwendet.',
+        'taken' => 'Ein anderer Eintrag verwendet diese Adresse bereits (:language). Eine leer gelassene Sprache verwendet die Adresse einer anderen Sprache: hier oder im anderen Eintrag eine eigene angeben (:language).',
+    ],
+
+    'seo' => [
+        'section' => 'Suchmaschinen',
+        'section_help' => 'Optional. Ohne diese Angaben werden der Titel, das Titelbild und die Beschreibung der Website verwendet.',
+        'title' => 'Titel',
+        'title_help' => 'Erscheint in den Suchergebnissen und im Browser-Tab anstelle des Titels.',
+        'description' => 'Beschreibung',
+        'description_help' => 'Ein oder zwei Sätze, die in den Suchergebnissen unter dem Titel stehen.',
+        'image' => 'Bild zum Teilen',
+        'image_help' => 'Erscheint anstelle des Titelbilds, wenn die Adresse in einem sozialen Netzwerk geteilt wird.',
+        'noindex' => 'Von Suchmaschinen ausschließen',
+        'noindex_help' => 'Die Seite bleibt erreichbar, aber Suchmaschinen werden gebeten, sie nicht aufzunehmen, und sie fehlt in der Sitemap.',
+    ],
+
+    'settings' => [
+        'title' => 'Einstellungen',
+        'site' => 'Website',
+        'name' => 'Name der Website',
+        'description' => 'Beschreibung',
+        'description_help' => 'Ein oder zwei Sätze über die Website. Suchmaschinen zeigen sie bei Seiten ohne eigene Beschreibung.',
+        'home_page' => 'Startseite',
+        'home_page_help' => 'Die Seite im Stammverzeichnis der Website.',
+        'home_route' => 'Die Website hat eine eigene Route für /',
+        'home_route_help' => 'Die hier gewählte Seite erscheint daher nicht im Stammverzeichnis der Website. Damit sie erscheint, muss ein Entwickler die Route / aus routes/web.php entfernen.',
+        'image' => 'Bild zum Teilen',
+        'image_help' => 'Erscheint, wenn eine Seite ohne eigenes Bild in einem sozialen Netzwerk geteilt wird.',
+        'title_format' => 'Titelformat',
+        'title_format_help' => 'Wie der Titel einer Seite in den Suchergebnissen und im Browser-Tab geschrieben wird. :title ist der Titel der Seite, :site der Name der Website.',
+        'noindex' => 'Suchmaschinen bitten, die Website nicht aufzunehmen',
+        'noindex_help' => 'Für eine Website, die noch nicht fertig ist. Jede Seite bittet darum, nicht aufgenommen zu werden, und die Sitemap ist abgeschaltet.',
+        'contact' => 'Kontakt',
+        'email' => 'E-Mail',
+        'phone' => 'Telefon',
+        'address' => 'Adresse',
+        'social' => 'Profile in sozialen Netzwerken',
+        'social_help' => 'Die vollständige Adresse jedes Profils. Leer lassen, was die Website nicht hat.',
+    ],
+
+    'core' => [
+        'development' => 'Eine Entwicklungskopie des Cores, keine veröffentlichte Version.',
+        'version' => 'Version :version',
+        'check' => 'Nach einer neuen Version suchen',
+        'available' => 'MelaCMS :version ist verfügbar',
+        'available_help' => 'Diesen Befehl im Projekt auf dem eigenen Computer ausführen, dann committen und die Website wie gewohnt veröffentlichen.',
+        'whats_new' => 'Neu in :version',
+        'check_failed' => 'Die Suche nach einer neuen Version ist fehlgeschlagen',
+        'newest' => 'MelaCMS :version ist die neueste Version',
+        'built_with' => 'Erstellt mit :name',
+    ],
+
+    'no_home' => [
+        'text' => 'Diese Website hat noch keine Startseite.',
+        'choose' => 'Auf der Seite Einstellungen (:admin) eine der veröffentlichten Seiten wählen.',
+        'admin' => 'Verwaltung',
+    ],
+];

@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Number;
 use Melasistema\MelaCms\Filament\Forms\Translations;
 use Melasistema\MelaCms\Filament\Resources\Media\Pages\ManageMedia;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Models\Media;
 
 /**
@@ -43,11 +44,20 @@ class MediaResource extends Resource
 
     protected static ?string $slug = 'media';
 
-    protected static ?string $modelLabel = 'file';
+    public static function getModelLabel(): string
+    {
+        return static::$modelLabel ?? Labels::get('media.singular');
+    }
 
-    protected static ?string $pluralModelLabel = 'media';
+    public static function getPluralModelLabel(): string
+    {
+        return static::$pluralModelLabel ?? Labels::get('media.plural');
+    }
 
-    protected static ?string $navigationLabel = 'Media';
+    public static function getNavigationLabel(): string
+    {
+        return static::$navigationLabel ?? Labels::get('media.navigation');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -63,7 +73,8 @@ class MediaResource extends Resource
             ->paginationPageOptions([20, 40, 80])
             ->filters([
                 SelectFilter::make('type')
-                    ->options(['images' => 'Images', 'documents' => 'Documents'])
+                    ->label(Labels::get('media.type'))
+                    ->options(['images' => Labels::get('media.images'), 'documents' => Labels::get('media.documents')])
                     ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
                         'images' => $query->whereLike('mime_type', 'image/%'),
                         'documents' => $query->where(fn (Builder $query) => $query->whereNotLike('mime_type', 'image/%')->orWhereNull('mime_type')),
@@ -88,12 +99,13 @@ class MediaResource extends Resource
     {
         return [
             TextInput::make('name')
+                ->label(Labels::get('media.name'))
                 ->required()
                 ->maxLength(255),
             Translations::make([
                 TextInput::make('alt')
-                    ->label('Alternative text')
-                    ->helperText('What the image shows, for people who cannot see it and for search engines.')
+                    ->label(Labels::get('media.alt'))
+                    ->helperText(Labels::get('media.alt_help'))
                     ->maxLength(255),
             ])->visible(fn (?Media $record): bool => $record?->isImage() ?? true),
         ];
@@ -115,6 +127,7 @@ class MediaResource extends Resource
                     ->imageWidth('100%')
                     ->extraImgAttributes(['style' => 'object-fit: cover; border-radius: 0.5rem;', 'loading' => 'lazy']),
                 TextColumn::make('name')
+                    ->label(Labels::get('media.name'))
                     ->searchable()
                     ->sortable()
                     ->weight('medium')

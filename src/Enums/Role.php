@@ -2,6 +2,8 @@
 
 namespace Melasistema\MelaCms\Enums;
 
+use Melasistema\MelaCms\Labels;
+
 enum Role: string
 {
     case SuperAdmin = 'super-admin';
@@ -10,11 +12,7 @@ enum Role: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::SuperAdmin => 'Super admin',
-            self::Admin => 'Admin',
-            self::Editor => 'Editor',
-        };
+        return Labels::get('roles.'.$this->value);
     }
 
     /**
