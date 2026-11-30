@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Melasistema\MelaCms\Languages;
+use Melasistema\MelaCms\Models\Page;
+use Melasistema\MelaCms\Settings;
 use Melasistema\MelaCms\Tests\Fixtures\Article;
 use Melasistema\MelaCms\Tests\Fixtures\ArticleForm;
 
@@ -32,13 +34,72 @@ it('shows a translatable attribute in the language of the request', function () 
 });
 
 it('falls back to the default language of the site, whatever it is', function () {
-    $article = Article::create(['title' => ['it' => 'Ciao']]);
+    $article = Article::create(['title' => ['en' => 'Hello', 'it' => 'Ciao']]);
 
-    $this->get("/articles/{$article->id}")->assertOk()->assertDontSee('Ciao');
+    app(Languages::class)->update(['en', 'it', 'de'], 'it', 'en');
 
-    app(Languages::class)->update(['en', 'it'], 'it', 'en');
+    $this->get("/de/articles/{$article->id}")->assertSee('Ciao');
 
-    $this->get("/en/articles/{$article->id}")->assertSee('Ciao');
+    app(Languages::class)->update(['en', 'it', 'de'], 'en', 'en');
+
+    $this->get("/de/articles/{$article->id}")->assertSee('Hello');
+});
+
+it('falls back to the next site language that has the text, in the order of the site', function (array $stored) {
+    app(Languages::class)->update(['en', 'it', 'de', 'fr'], 'en', 'en');
+
+    // Spatie would take the first one stored.
+    $article = Article::create(['title' => $stored]);
+
+    $this->get("/articles/{$article->id}")->assertSee('Ciao');
+    $this->get("/fr/articles/{$article->id}")->assertSee('Ciao');
+    $this->get("/de/articles/{$article->id}")->assertSee('Hallo');
+
+    // The language asked counts, not the one of the request.
+    app(Languages::class)->use('de');
+
+    expect($article->getTranslation('title', 'fr'))->toBe('Ciao')
+        ->and($article->getTranslation('title', 'fr', false))->toBe('')
+        // Never a language the site does not have.
+        ->and((new Article(['title' => ['es' => 'Hola']]))->getTranslation('title', 'fr'))->toBe('');
+})->with([
+    'stored in the order of the site' => [['it' => 'Ciao', 'de' => 'Hallo']],
+    'stored in another order' => [['es' => 'Hola', 'de' => 'Hallo', 'it' => 'Ciao']],
+]);
+
+it('follows the order of the site after it was changed', function () {
+    $article = Article::create(['title' => ['it' => 'Ciao', 'de' => 'Hallo']]);
+
+    app(Languages::class)->update(['en', 'it', 'de', 'fr'], 'en', 'en');
+    expect($article->getTranslation('title', 'fr'))->toBe('Ciao');
+
+    app(Languages::class)->update(['en', 'de', 'it', 'fr'], 'en', 'en');
+    expect($article->getTranslation('title', 'fr'))->toBe('Hallo');
+});
+
+it('gives the text and the address of a page in the same language', function () {
+    app(Languages::class)->update(['en', 'it', 'de', 'fr'], 'en', 'en');
+
+    Page::create([
+        'title' => ['de' => 'Über uns', 'it' => 'Chi siamo'],
+        'slug' => ['de' => 'ueber-uns', 'it' => 'chi-siamo'],
+        'published_at' => now()->subDay(),
+    ]);
+
+    $this->get('/fr/chi-siamo')->assertOk()->assertSee('Chi siamo')->assertDontSee('Über uns');
+});
+
+it('falls back in the same order in settings and in the fields of a page', function () {
+    app(Languages::class)->update(['en', 'it', 'de', 'fr'], 'en', 'en');
+    app(Settings::class)->set('site', ['name' => ['en' => '', 'de' => 'Seite', 'it' => 'Sito', 'es' => 'Sitio']]);
+
+    $page = new Page(['fields' => ['button' => ['de' => 'Los', 'it' => 'Vai'], 'old' => ['es' => 'Hola']]]);
+
+    app(Languages::class)->use('fr');
+
+    expect(app(Settings::class)->translated('site.name'))->toBe('Sito')
+        ->and($page->translated('button'))->toBe('Vai')
+        ->and($page->translated('old', 'None'))->toBe('None');
 });
 
 it('edits every language in one form', function () {

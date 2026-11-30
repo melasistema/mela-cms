@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
@@ -8,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Melasistema\MelaCms\Concerns\HasSeo;
 use Melasistema\MelaCms\Enums\Role;
 use Melasistema\MelaCms\Filament\Pages\ManageSettings;
 use Melasistema\MelaCms\Filament\Resources\Pages\Pages\CreatePage;
@@ -95,6 +97,55 @@ it('prints what an editor wrote for search engines, in the language of the reque
         ->assertSee('<title>Lo studio | Studio Mela IT</title>', false)
         ->assertSee('<meta name="description" content="Who we are &amp; what we do.">', false)
         ->assertSee('<meta property="og:locale" content="it_IT">', false);
+});
+
+it('does not put the search engine text of another language before the title of the page', function () {
+    seoPage(['seo' => ['title' => ['en' => 'The studio']]]);
+    seoPage([
+        'title' => ['en' => 'Contact'],
+        'slug' => ['en' => 'contact', 'it' => 'contatti'],
+        'seo' => ['title' => ['en' => 'Write to us']],
+    ]);
+
+    $this->get('/it/chi-siamo')->assertSee('<title>Chi siamo | Studio Mela IT</title>', false);
+    // Nothing in Italian: both fall back together.
+    $this->get('/it/contatti')->assertSee('<title>Write to us | Studio Mela IT</title>', false);
+});
+
+it('takes title and description for search engines in the order of the site languages', function () {
+    app(Languages::class)->update(['en', 'it', 'de', 'fr'], 'en', 'en');
+    app(Languages::class)->use('fr');
+
+    $post = new class extends Post
+    {
+        use HasSeo;
+
+        public array $translatable = ['title', 'excerpt'];
+    };
+    $post->forceFill([
+        'title' => ['it' => 'Titolo'],
+        'excerpt' => ['it' => 'Riassunto'],
+        'seo' => ['title' => ['de' => 'Titel'], 'description' => ['de' => 'Beschreibung']],
+    ]);
+
+    expect($post->seoTitle())->toBe('Titolo')
+        ->and($post->seoDescription())->toBe('Riassunto');
+
+    app(Languages::class)->use('de');
+
+    expect($post->seoTitle())->toBe('Titel')
+        ->and($post->seoDescription())->toBe('Beschreibung');
+
+    // A model in one language has no text of its own in another.
+    $plain = new class extends Model
+    {
+        use HasSeo;
+    };
+    $plain->forceFill(['name' => 'Plain', 'seo' => ['title' => ['it' => 'Per i motori']]]);
+
+    expect($plain->seoTitle())->toBe('Per i motori')
+        ->and($plain->seoDescription())->toBeNull()
+        ->and($plain->forceFill(['seo' => null])->seoTitle())->toBe('Plain');
 });
 
 it('shares the cover of a page, then the share image of the site', function () {

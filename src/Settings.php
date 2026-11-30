@@ -27,7 +27,7 @@ class Settings
 
     /**
      * A value that is saved per language, in the language of the request. An
-     * empty translation falls back to the default language of the site.
+     * empty translation falls back in the order of Languages::fallbacks().
      */
     public function translated(string $key, mixed $default = null): mixed
     {

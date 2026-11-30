@@ -158,7 +158,7 @@ class Page extends Model
 
     /**
      * A field the site added inside Translations, in the language of the
-     * request. An empty translation falls back to the default language.
+     * request. An empty one falls back in the order of Languages::fallbacks().
      */
     public function translated(string $key, mixed $default = null): mixed
     {
