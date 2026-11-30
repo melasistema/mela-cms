@@ -14,6 +14,17 @@ use Illuminate\Support\HtmlString;
  */
 class RichContent
 {
+    /**
+     * Whether a value is a rich text without content: nothing, or only empty
+     * paragraphs, which is what the editor makes of a field left empty. An
+     * image or a line is content.
+     */
+    public static function isEmpty(mixed $content): bool
+    {
+        return is_string($content)
+            && blank(preg_replace('~</?p(\s[^>]*)?>|<br\s*/?>|&nbsp;|\x{A0}~iu', '', $content) ?? $content);
+    }
+
     public static function html(?string $content): HtmlString
     {
         if (blank($content)) {

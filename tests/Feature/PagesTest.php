@@ -6,6 +6,7 @@ use Filament\Panel;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -715,6 +716,48 @@ it('warns on the Settings page when a route of the site takes the root', functio
     Route::get('/', fn () => 'the site home');
 
     Livewire::test(ManageSettings::class)->assertSee('The site has its own route for /');
+});
+
+it('saves nothing for a rich text left empty, and shows the next language', function () {
+    $this->actingAs(pageUser(Role::Editor));
+
+    $raw = fn () => json_decode(DB::table('mela_pages')->sole()->body, true);
+
+    Livewire::test(CreatePage::class)
+        ->fillForm([
+            'title' => ['en' => 'About us', 'it' => 'Chi siamo'],
+            'slug' => ['en' => 'about', 'it' => 'chi-siamo'],
+            'body' => ['en' => '<p>Our story</p>'],
+            'published_at' => now()->subDay(),
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(array_filter($raw()))->toBe(['en' => '<p>Our story</p>']);
+
+    $this->get('/it/chi-siamo')->assertOk()->assertSee('Our story');
+
+    $edit = fn (string $body) => Livewire::test(EditPage::class, ['record' => Page::sole()->getKey()])
+        ->fillForm(['body' => ['it' => $body]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $edit('<p>La nostra storia</p>');
+    expect($raw()['it'])->toBe('<p>La nostra storia</p>');
+
+    // Emptied again.
+    $edit('<p></p>');
+    expect(array_filter($raw()))->toBe(['en' => '<p>Our story</p>']);
+
+    $edit('<p></p><hr>');
+    expect($raw()['it'])->toContain('<hr>');
+
+    // Not null: a column of a site may refuse it.
+    Livewire::test(CreatePage::class)->assertFormFieldExists(
+        'body.en',
+        fn (RichText $field): bool => array_values($field->getStateToDehydrate('<p></p>')) === ['']
+            && is_array(array_first($field->json()->getStateToDehydrate('<p></p>'))),
+    );
 });
 
 it('adds an image of the text to the media library', function () {

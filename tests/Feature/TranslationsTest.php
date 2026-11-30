@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -100,6 +101,63 @@ it('falls back in the same order in settings and in the fields of a page', funct
     expect(app(Settings::class)->translated('site.name'))->toBe('Sito')
         ->and($page->translated('button'))->toBe('Vai')
         ->and($page->translated('old', 'None'))->toBe('None');
+});
+
+it('reads an empty rich text saved before as no text', function (string $empty) {
+    $article = Article::create([
+        'title' => ['en' => 'Hello', 'it' => 'Ciao'],
+        'body' => ['en' => '<p>Text</p>', 'it' => $empty],
+    ]);
+
+    $this->get("/it/articles/{$article->id}")->assertSee('Ciao|<p>Text</p>', false);
+
+    $article = Article::sole();
+
+    expect($article->hasTranslation('body', 'it'))->toBeFalse()
+        ->and($article->isDirty())->toBeFalse()
+        ->and($article->refresh()->getTranslation('body', 'it'))->toBe('<p>Text</p>');
+
+    // Reading changes nothing in the database; the next change of the text does.
+    expect(json_decode(DB::table('articles')->find($article->id)->body, true))->toHaveKey('it');
+
+    $article->update(['body' => ['en' => '<p>New</p>']]);
+
+    expect(json_decode(DB::table('articles')->find($article->id)->body, true))->toBe(['en' => '<p>New</p>']);
+
+    // What is not empty stays: an image, a line, words, a zero.
+    foreach (['<p><img src="/a.jpg"></p>', '<hr><p></p>', '<p></p><p>Testo</p>', '<p>0</p>'] as $text) {
+        $article->update(['body' => ['en' => $empty, 'it' => $text]]);
+
+        expect($article->fresh()->getTranslations('body'))->toBe(['it' => $text]);
+    }
+
+    // A column that is not loaded, empty, or not a list of languages.
+    expect(Article::query()->select('id', 'title')->sole()->getTranslation('title', 'en'))->toBe('Hello');
+
+    foreach ([null, '"<p></p>"'] as $raw) {
+        DB::table('articles')->where('id', $article->id)->update(['body' => $raw]);
+
+        expect(Article::sole()->getRawOriginal('body'))->toBe($raw);
+    }
+})->with([
+    '<p></p>',
+    '<p style="text-align: start"></p>',
+    '<p><br></p><p>&nbsp;</p>',
+    "<p>\u{A0}</p>",
+]);
+
+it('reads an empty rich text in settings and in the fields of a page as no text', function () {
+    app(Settings::class)->set('site', ['intro' => ['en' => '<p>Intro</p>', 'it' => '<p></p>']]);
+
+    $page = new Page(['fields' => ['intro' => ['en' => '<p>Text</p>', 'it' => '<p></p>'], 'shown' => ['en' => true, 'it' => false]]]);
+
+    app(Languages::class)->use('it');
+
+    expect(app(Settings::class)->translated('site.intro'))->toBe('<p>Intro</p>')
+        ->and($page->translated('intro'))->toBe('<p>Text</p>')
+        ->and($page->translated('shown'))->toBeFalse()
+        // Nor is it announced to search engines.
+        ->and(app(Languages::class)->of($page))->toBe(['en']);
 });
 
 it('edits every language in one form', function () {
