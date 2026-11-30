@@ -358,13 +358,16 @@ it('takes the width of the images from the view', function () {
 it('keeps the size an editor gave to an image', function (string $attributes, array $printed) {
     $image = printedImages('<img data-id="'.textImage()->path.'" '.$attributes.'>', sizes: '50vw')[0];
 
+    // Older versions of tiptap-php end it with an empty declaration.
+    $image['style'] = rtrim($image['style'], '; ');
+
     expect(Arr::only($image, ['width', 'height', 'style', 'sizes']))->toEqual($printed)
         ->and($image)->toHaveKeys(['srcset', 'loading']);
 })->with([
-    'in pixels' => ['width="300" height="150"', ['width' => '300', 'height' => '150', 'style' => 'width: 300px; height: 150px;', 'sizes' => '(min-width: 300px) 300px, 100vw']],
-    'with a unit' => ['width="300px"', ['width' => '300px', 'style' => 'width: 300px;', 'sizes' => '(min-width: 300px) 300px, 100vw']],
-    'in percent' => ['width="50%"', ['width' => '50%', 'style' => 'width: 50%;', 'sizes' => '50vw']],
-    'only the height' => ['height="150"', ['height' => '150', 'style' => 'height: 150px;', 'sizes' => '50vw']],
+    'in pixels' => ['width="300" height="150"', ['width' => '300', 'height' => '150', 'style' => 'width: 300px; height: 150px', 'sizes' => '(min-width: 300px) 300px, 100vw']],
+    'with a unit' => ['width="300px"', ['width' => '300px', 'style' => 'width: 300px', 'sizes' => '(min-width: 300px) 300px, 100vw']],
+    'in percent' => ['width="50%"', ['width' => '50%', 'style' => 'width: 50%', 'sizes' => '50vw']],
+    'only the height' => ['height="150"', ['height' => '150', 'style' => 'height: 150px', 'sizes' => '50vw']],
 ]);
 
 it('gives no sizes to an image that has none', function () {
