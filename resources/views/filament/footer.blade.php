@@ -64,10 +64,10 @@
 <footer class="mela-footer">
     <a href="https://docs.mela-cms.melasistema.com" target="_blank" rel="noopener">
         @include('mela-cms::filament.mark', ['id' => 'mela-footer-mark', 'size' => 20])
-        <span>Built with <strong>MelaCMS</strong></span>
+        <span>{!! str_replace(':name', '<strong>MelaCMS</strong>', e(\Melasistema\MelaCms\Labels::get('core.built_with'))) !!}</span>
     </a>
 
     @if ($version)
-        <span>Version {{ $version }}</span>
+        <span>{{ \Melasistema\MelaCms\Labels::get('core.version', ['version' => $version]) }}</span>
     @endif
 </footer>

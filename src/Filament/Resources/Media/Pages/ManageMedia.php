@@ -7,6 +7,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Support\Icons\Heroicon;
 use Melasistema\MelaCms\Filament\Forms\MediaUpload;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Models\Media;
 
 /**
@@ -21,11 +22,12 @@ class ManageMedia extends ManageRecords
     {
         return [
             Action::make('upload')
-                ->label('Upload')
+                ->label(Labels::get('media.upload'))
                 ->icon(Heroicon::OutlinedArrowUpTray)
                 ->visible(fn (): bool => static::getResource()::canCreate())
                 ->schema([
                     MediaUpload::make('files')
+                        ->label(Labels::get('media.files'))
                         ->hiddenLabel()
                         ->multiple()
                         ->storeFileNamesIn('file_names')
@@ -38,7 +40,7 @@ class ManageMedia extends ManageRecords
 
                     Notification::make()
                         ->success()
-                        ->title(trans_choice('{1} 1 file uploaded|[2,*] :count files uploaded', count($data['files'])))
+                        ->title(Labels::choice('media.uploaded', count($data['files'])))
                         ->send();
                 }),
         ];

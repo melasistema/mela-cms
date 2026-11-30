@@ -4,6 +4,7 @@ namespace Melasistema\MelaCms\Enums;
 
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
+use Melasistema\MelaCms\Labels;
 
 /**
  * Where a record with a publication date stands: no date, a date to come, or
@@ -17,11 +18,7 @@ enum PublicationStatus: string implements HasColor, HasLabel
 
     public function getLabel(): string
     {
-        return match ($this) {
-            self::Draft => 'Draft',
-            self::Scheduled => 'Scheduled',
-            self::Published => 'Published',
-        };
+        return Labels::get('status.'.$this->value);
     }
 
     public function getColor(): string

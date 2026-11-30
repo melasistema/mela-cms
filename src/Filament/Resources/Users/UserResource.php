@@ -22,6 +22,7 @@ use Melasistema\MelaCms\Enums\Role;
 use Melasistema\MelaCms\Filament\Resources\Users\Pages\CreateUser;
 use Melasistema\MelaCms\Filament\Resources\Users\Pages\EditUser;
 use Melasistema\MelaCms\Filament\Resources\Users\Pages\ListUsers;
+use Melasistema\MelaCms\Labels;
 
 /**
  * The users of the admin panel, each with one core role.
@@ -41,6 +42,16 @@ class UserResource extends Resource
     public static function getModel(): string
     {
         return config('auth.providers.users.model');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return static::$modelLabel ?? Labels::get('users.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return static::$pluralModelLabel ?? Labels::get('users.plural');
     }
 
     public static function form(Schema $schema): Schema
@@ -65,24 +76,28 @@ class UserResource extends Resource
     {
         return [
             TextInput::make('name')
+                ->label(Labels::get('users.name'))
                 ->required()
                 ->maxLength(255),
             TextInput::make('email')
+                ->label(Labels::get('users.email'))
                 ->email()
                 ->required()
                 ->maxLength(255)
                 ->unique(ignoreRecord: true),
             TextInput::make('password')
+                ->label(Labels::get('users.password'))
                 ->password()
                 ->revealable()
                 ->rule(Password::default())
                 // The stored hash never reaches the browser, even if the model does not hide it.
                 ->afterStateHydrated(fn (TextInput $component) => $component->state(null))
                 ->required(fn (string $operation): bool => $operation === 'create')
-                ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'Leave empty to keep the current password.' : null)
+                ->helperText(fn (string $operation): ?string => $operation === 'edit' ? Labels::get('users.password_help') : null)
                 ->dehydrated(fn (?string $state): bool => filled($state))
                 ->dehydrateStateUsing(fn (string $state): string => Hash::make($state)),
             Select::make('role')
+                ->label(Labels::get('users.role'))
                 ->options(static::assignableRoles())
                 ->required()
                 ->native(false)
@@ -101,13 +116,15 @@ class UserResource extends Resource
     {
         return [
             TextColumn::make('name')
+                ->label(Labels::get('users.name'))
                 ->searchable()
                 ->sortable(),
             TextColumn::make('email')
+                ->label(Labels::get('users.email'))
                 ->searchable()
                 ->sortable(),
             TextColumn::make('roles.name')
-                ->label('Role')
+                ->label(Labels::get('users.role'))
                 ->badge()
                 ->formatStateUsing(fn (string $state): string => Role::tryFrom($state)?->label() ?? $state),
         ];

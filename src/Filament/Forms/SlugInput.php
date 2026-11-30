@@ -10,6 +10,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Languages;
 use Melasistema\MelaCms\SiteRoutes;
 
@@ -45,14 +46,14 @@ class SlugInput extends TextInput
 
                 if (! preg_match($component->isPath ? "~^{$segment}(?:/{$segment})*$~" : "~^{$segment}$~", $value)) {
                     $fail($component->isPath
-                        ? 'Use lowercase letters, numbers and hyphens, with a slash between two levels.'
-                        : 'Use lowercase letters, numbers and hyphens only.');
+                        ? Labels::get('slug.path_format')
+                        : Labels::get('slug.format'));
 
                     return;
                 }
 
                 if ($component->isPath && (in_array(Str::before($value, '/'), $component->reservedSegments(), true) || $component->hasRoute($value))) {
-                    $fail('This address is already used by the site.');
+                    $fail(Labels::get('slug.reserved'));
 
                     return;
                 }
@@ -66,7 +67,7 @@ class SlugInput extends TextInput
                 if (($language = $component->takenLanguage($value)) !== null) {
                     $name = Languages::name($language, app()->getLocale());
 
-                    $fail("Another record already answers this address in {$name}. A language left empty uses the address of another language: write one for {$name}, here or in the other record.");
+                    $fail(Labels::get('slug.taken', ['language' => $name]));
                 }
             });
     }

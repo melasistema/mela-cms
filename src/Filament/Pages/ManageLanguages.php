@@ -6,7 +6,9 @@ use BackedEnum;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Arr;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Languages;
 
 /**
@@ -22,7 +24,15 @@ class ManageLanguages extends SettingsPage
 
     protected static ?string $slug = 'languages';
 
-    protected static ?string $title = 'Languages';
+    public function getTitle(): string|Htmlable
+    {
+        return static::$title ?? Labels::get('languages.title');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return static::$navigationLabel ?? static::$title ?? Labels::get('languages.title');
+    }
 
     public function mount(): void
     {
@@ -39,21 +49,21 @@ class ManageLanguages extends SettingsPage
     {
         return [
             Select::make('locales')
-                ->label('Site languages')
-                ->helperText('The languages the site is published in.')
+                ->label(Labels::get('languages.locales'))
+                ->helperText(Labels::get('languages.locales_help'))
                 ->options(fn () => app(Languages::class)->available())
                 ->multiple()
                 ->required()
                 ->live(),
             Select::make('default')
-                ->label('Default language')
-                ->helperText('Served at the root of the site. Every other language gets its own address.')
+                ->label(Labels::get('languages.default'))
+                ->helperText(Labels::get('languages.default_help'))
                 ->options(fn (Get $get) => Arr::only(app(Languages::class)->available(), $get('locales') ?? []))
                 ->required()
                 ->native(false),
             Select::make('admin')
-                ->label('Admin panel language')
-                ->helperText('The language of this panel. It does not have to be a site language.')
+                ->label(Labels::get('languages.admin'))
+                ->helperText(Labels::get('languages.admin_help'))
                 ->options(fn () => app(Languages::class)->availableForAdmin())
                 ->required()
                 ->searchable()

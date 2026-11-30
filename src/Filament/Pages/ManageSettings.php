@@ -17,6 +17,7 @@ use Filament\Schemas\Components\UnorderedList;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -25,6 +26,7 @@ use Melasistema\MelaCms\Filament\Forms\Translations;
 use Melasistema\MelaCms\FormValues;
 use Melasistema\MelaCms\Install\Changelog;
 use Melasistema\MelaCms\Install\CoreVersion;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Models\Page;
 use Melasistema\MelaCms\Seo;
 use Melasistema\MelaCms\Settings;
@@ -50,13 +52,21 @@ class ManageSettings extends SettingsPage
 
     protected static ?string $slug = 'settings';
 
-    protected static ?string $title = 'Settings';
-
     /**
      * The newest MelaCMS release, once looked for and newer than the site's.
      */
     #[Locked]
     public ?string $newerCore = null;
+
+    public function getTitle(): string|Htmlable
+    {
+        return static::$title ?? Labels::get('settings.title');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return static::$navigationLabel ?? static::$title ?? Labels::get('settings.title');
+    }
 
     public function mount(): void
     {
@@ -66,22 +76,22 @@ class ManageSettings extends SettingsPage
     public static function formComponents(): array
     {
         return [
-            Section::make('Site')
+            Section::make(Labels::get('settings.site'))
                 ->schema([
                     Translations::make([
                         TextInput::make('name')
-                            ->label('Site name')
+                            ->label(Labels::get('settings.name'))
                             ->placeholder(config('app.name'))
                             ->maxLength(255),
                         Textarea::make('description')
-                            ->label('Description')
-                            ->helperText('One or two sentences about the site. Search engines show it for pages without a description of their own.')
+                            ->label(Labels::get('settings.description'))
+                            ->helperText(Labels::get('settings.description_help'))
                             ->rows(3)
                             ->maxLength(300),
                     ]),
                     Select::make('home_page')
-                        ->label('Home page')
-                        ->helperText('The page shown at the root of the site.')
+                        ->label(Labels::get('settings.home_page'))
+                        ->helperText(Labels::get('settings.home_page_help'))
                         ->options(fn (): array => Page::query()->get()->mapWithKeys(fn (Page $page): array => [$page->getKey() => $page->title])->all())
                         ->searchable()
                         // A page that was deleted would fail the validation of
@@ -92,45 +102,45 @@ class ManageSettings extends SettingsPage
                             }
                         })
                         ->visible(fn (): bool => static::servesPages()),
-                    Callout::make('The site has its own route for /')
+                    Callout::make(Labels::get('settings.home_route'))
                         ->key('home_route')
-                        ->description('So the page chosen here is not shown at the root of the site. To show it, a developer removes the / route from routes/web.php.')
+                        ->description(Labels::get('settings.home_route_help'))
                         ->warning()
                         ->visible(fn (): bool => static::servesPages() && SiteRoutes::answer('/')),
                     MediaPicker::make('share_image')
-                        ->label('Share image')
-                        ->helperText('Shown when a page without an image of its own is shared on a social network.')
+                        ->label(Labels::get('settings.image'))
+                        ->helperText(Labels::get('settings.image_help'))
                         ->images(),
                 ]),
-            Section::make('Search engines')
+            Section::make(Labels::get('seo.section'))
                 ->schema([
                     TextInput::make('seo.title_format')
-                        ->label('Title format')
-                        ->helperText('How the title of a page is written in search results and in the browser tab. :title is the title of the page, :site the name of the site.')
+                        ->label(Labels::get('settings.title_format'))
+                        ->helperText(Labels::get('settings.title_format_help'))
                         ->placeholder(Seo::DEFAULT_TITLE_FORMAT)
                         ->maxLength(100),
                     Toggle::make('seo.noindex')
-                        ->label('Ask search engines not to list the site')
-                        ->helperText('For a site that is not ready yet. Every page asks not to be listed and the sitemap is switched off.'),
+                        ->label(Labels::get('settings.noindex'))
+                        ->helperText(Labels::get('settings.noindex_help')),
                 ]),
-            Section::make('Contact')
+            Section::make(Labels::get('settings.contact'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('contact.email')
-                        ->label('Email')
+                        ->label(Labels::get('settings.email'))
                         ->email()
                         ->maxLength(255),
                     TextInput::make('contact.phone')
-                        ->label('Phone')
+                        ->label(Labels::get('settings.phone'))
                         ->tel()
                         ->maxLength(50),
                     Textarea::make('contact.address')
-                        ->label('Address')
+                        ->label(Labels::get('settings.address'))
                         ->rows(3)
                         ->columnSpanFull(),
                 ]),
-            Section::make('Social profiles')
-                ->description('The full address of each profile. Leave empty what the site does not have.')
+            Section::make(Labels::get('settings.social'))
+                ->description(Labels::get('settings.social_help'))
                 ->columns(2)
                 ->schema(array_map(
                     fn (string $network, string $label) => TextInput::make("social.{$network}")
@@ -178,18 +188,18 @@ class ManageSettings extends SettingsPage
             Section::make('MelaCMS')
                 ->key('core')
                 ->description($installed === null
-                    ? 'A development copy of the core, not a release.'
-                    : "Version {$installed}")
+                    ? Labels::get('core.development')
+                    : Labels::get('core.version', ['version' => $installed]))
                 ->afterHeader([
                     Action::make('checkCore')
-                        ->label('Check for a new version')
+                        ->label(Labels::get('core.check'))
                         ->link()
                         ->visible($installed !== null && app()->isLocal())
                         ->action(fn () => $this->checkCore($installed)),
                 ])
                 ->schema([
-                    Callout::make(fn (): string => "MelaCMS {$this->newerCore} is available")
-                        ->description('Run this command in the project, on your computer, then commit and release the site as usual.')
+                    Callout::make(fn (): string => Labels::get('core.available', ['version' => (string) $this->newerCore]))
+                        ->description(Labels::get('core.available_help'))
                         ->info()
                         ->footer([
                             Text::make('php artisan mela:update')
@@ -197,7 +207,7 @@ class ManageSettings extends SettingsPage
                                 ->copyable(),
                         ])
                         ->visible(fn (): bool => $this->newerCore !== null),
-                    Text::make("What's new in {$installed}")
+                    Text::make(Labels::get('core.whats_new', ['version' => (string) $installed]))
                         ->weight(FontWeight::SemiBold)
                         ->visible($entries !== []),
                     UnorderedList::make(array_map(
@@ -219,7 +229,7 @@ class ManageSettings extends SettingsPage
         } catch (RuntimeException $exception) {
             Notification::make()
                 ->danger()
-                ->title('Could not look for a new version')
+                ->title(Labels::get('core.check_failed'))
                 ->body($exception->getMessage())
                 ->send();
 
@@ -234,7 +244,7 @@ class ManageSettings extends SettingsPage
 
         Notification::make()
             ->success()
-            ->title("MelaCMS {$installed} is the newest version")
+            ->title(Labels::get('core.newest', ['version' => $installed]))
             ->send();
     }
 

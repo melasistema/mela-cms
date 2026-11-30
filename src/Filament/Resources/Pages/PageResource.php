@@ -30,6 +30,7 @@ use Melasistema\MelaCms\Filament\Forms\Translations;
 use Melasistema\MelaCms\Filament\Resources\Pages\Pages\CreatePage;
 use Melasistema\MelaCms\Filament\Resources\Pages\Pages\EditPage;
 use Melasistema\MelaCms\Filament\Resources\Pages\Pages\ListPages;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Languages;
 use Melasistema\MelaCms\Models\Page;
 
@@ -44,8 +45,6 @@ use Melasistema\MelaCms\Models\Page;
  */
 class PageResource extends Resource
 {
-    protected const string HOME_PAGE_KEPT = 'The home page cannot be deleted. Choose another one on the Settings page first.';
-
     protected static ?string $model = Page::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
@@ -54,11 +53,17 @@ class PageResource extends Resource
 
     protected static ?string $slug = 'pages';
 
-    protected static ?string $modelLabel = 'page';
-
-    protected static ?string $pluralModelLabel = 'pages';
-
     protected static ?int $navigationSort = -1;
+
+    public static function getModelLabel(): string
+    {
+        return static::$modelLabel ?? Labels::get('pages.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return static::$pluralModelLabel ?? Labels::get('pages.plural');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -93,18 +98,19 @@ class PageResource extends Resource
                 ->schema([
                     Translations::make([
                         TextInput::make('title')
+                            ->label(Labels::get('pages.title'))
                             ->required()
                             ->maxLength(255)
                             ->live(onBlur: true)
                             ->afterStateUpdated(SlugInput::fill()),
                         SlugInput::make('slug')
-                            ->label('Address')
-                            ->helperText('The address of the page on the site, after the domain. A language left empty uses the address of the default language.')
+                            ->label(Labels::get('pages.address'))
+                            ->helperText(Labels::get('pages.address_help'))
                             ->prefix('/')
                             ->path()
                             ->required(),
                         RichText::make('body')
-                            ->label('Text'),
+                            ->label(Labels::get('pages.text')),
                     ]),
                     SeoFields::make(),
                 ]),
@@ -112,11 +118,12 @@ class PageResource extends Resource
                 ->columnSpan(['lg' => 1])
                 ->schema([
                     DateTimePicker::make('published_at')
-                        ->label('Published on')
-                        ->helperText('Empty: a draft, seen only by who is logged in. A date to come: public from that date.')
+                        ->label(Labels::get('pages.published_at'))
+                        ->helperText(Labels::get('pages.published_at_help'))
                         ->seconds(false),
                     Select::make('template')
-                        ->helperText('How the page looks on the site.')
+                        ->label(Labels::get('pages.template'))
+                        ->helperText(Labels::get('pages.template_help'))
                         ->options(fn (): array => Page::templates())
                         ->default('default')
                         ->required()
@@ -124,7 +131,7 @@ class PageResource extends Resource
                         // With one template there is nothing to choose.
                         ->visible(fn (): bool => count(Page::templates()) > 1),
                     MediaPicker::make('cover_id')
-                        ->label('Cover image')
+                        ->label(Labels::get('pages.cover'))
                         ->images(),
                 ]),
         ];
@@ -137,8 +144,9 @@ class PageResource extends Resource
     {
         return [
             TextColumn::make('title')
+                ->label(Labels::get('pages.title'))
                 ->weight('medium')
-                ->description(fn (Page $record): string => $record->isHome() ? 'Home page' : '/'.$record->path())
+                ->description(fn (Page $record): string => $record->isHome() ? Labels::get('pages.home') : '/'.$record->path())
                 // The title and the address are searched in every site language,
                 // lowercased: MySQL compares a JSON value case-sensitively.
                 ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $query) use ($search) {
@@ -152,13 +160,15 @@ class PageResource extends Resource
                 }))
                 ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('title->'.app(Languages::class)->default(), $direction)),
             TextColumn::make('template')
+                ->label(Labels::get('pages.template'))
                 ->formatStateUsing(fn (string $state): string => Page::templates()[$state] ?? $state)
                 ->visible(fn (): bool => count(Page::templates()) > 1),
             TextColumn::make('status')
+                ->label(Labels::get('pages.status'))
                 ->state(fn (Page $record): PublicationStatus => $record->status())
                 ->badge(),
             TextColumn::make('updated_at')
-                ->label('Last change')
+                ->label(Labels::get('pages.updated_at'))
                 ->since()
                 ->sortable(),
         ];
@@ -170,7 +180,7 @@ class PageResource extends Resource
     public static function viewOnSiteAction(): Action
     {
         return Action::make('viewOnSite')
-            ->label('View')
+            ->label(Labels::get('pages.view'))
             ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
             ->color('gray')
             ->url(fn (Page $record): string => $record->url(), shouldOpenInNewTab: true)
@@ -184,7 +194,7 @@ class PageResource extends Resource
     {
         return DeleteAction::make()
             ->disabled(fn (Page $record): bool => ! $record->isDeletable())
-            ->tooltip(fn (Page $record): ?string => $record->isDeletable() ? null : static::HOME_PAGE_KEPT);
+            ->tooltip(fn (Page $record): ?string => $record->isDeletable() ? null : Labels::get('pages.home_kept'));
     }
 
     /**
@@ -195,7 +205,7 @@ class PageResource extends Resource
         return DeleteBulkAction::make()
             ->authorizeIndividualRecords(fn (Page $record): Response => $record->isDeletable()
                 ? Response::allow()
-                : Response::deny(static::HOME_PAGE_KEPT));
+                : Response::deny(Labels::get('pages.home_kept')));
     }
 
     public static function getPages(): array

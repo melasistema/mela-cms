@@ -1,0 +1,133 @@
+<?php
+
+return [
+    'pages' => [
+        'singular' => 'page',
+        'plural' => 'pages',
+        'title' => 'Titre',
+        'address' => 'Adresse',
+        'address_help' => 'L\'adresse de la page sur le site, après le domaine. Une langue laissée vide utilise l\'adresse de la langue par défaut.',
+        'text' => 'Texte',
+        'published_at' => 'Publiée le',
+        'published_at_help' => 'Vide : un brouillon, visible seulement par les personnes connectées. Une date à venir : publique à partir de cette date.',
+        'template' => 'Modèle',
+        'template_help' => 'L\'apparence de la page sur le site.',
+        'template_default' => 'Par défaut',
+        'cover' => 'Image de couverture',
+        'home' => 'Page d\'accueil',
+        'status' => 'Statut',
+        'updated_at' => 'Dernière modification',
+        'view' => 'Voir',
+        'home_kept' => 'La page d\'accueil ne peut pas être supprimée. Choisissez-en d\'abord une autre sur la page Réglages.',
+    ],
+
+    'status' => [
+        'draft' => 'Brouillon',
+        'scheduled' => 'Programmé',
+        'published' => 'Publié',
+    ],
+
+    'media' => [
+        'singular' => 'fichier',
+        'plural' => 'médias',
+        'navigation' => 'Médias',
+        'type' => 'Type',
+        'images' => 'Images',
+        'documents' => 'Documents',
+        'name' => 'Nom',
+        'alt' => 'Texte alternatif',
+        'alt_help' => 'Ce que montre l\'image, pour les personnes qui ne peuvent pas la voir et pour les moteurs de recherche.',
+        'upload' => 'Importer',
+        'files' => 'Fichiers',
+        'uploaded' => '{1} 1 fichier importé|[2,*] :count fichiers importés',
+    ],
+
+    'users' => [
+        'singular' => 'utilisateur',
+        'plural' => 'utilisateurs',
+        'name' => 'Nom',
+        'email' => 'E-mail',
+        'password' => 'Mot de passe',
+        'password_help' => 'Laissez vide pour garder le mot de passe actuel.',
+        'role' => 'Rôle',
+    ],
+
+    'roles' => [
+        'super-admin' => 'Super administrateur',
+        'admin' => 'Administrateur',
+        'editor' => 'Rédacteur',
+    ],
+
+    'languages' => [
+        'title' => 'Langues',
+        'locales' => 'Langues du site',
+        'locales_help' => 'Les langues dans lesquelles le site est publié.',
+        'default' => 'Langue par défaut',
+        'default_help' => 'Servie à la racine du site. Chaque autre langue a sa propre adresse.',
+        'admin' => 'Langue de l\'administration',
+        'admin_help' => 'La langue de cette administration. Ce n\'est pas forcément une langue du site.',
+        'translations' => 'Traductions',
+    ],
+
+    'slug' => [
+        'path_format' => 'Utilisez des lettres minuscules, des chiffres et des tirets, avec une barre oblique entre deux niveaux.',
+        'format' => 'Utilisez uniquement des lettres minuscules, des chiffres et des tirets.',
+        'reserved' => 'Cette adresse est déjà utilisée par le site.',
+        'taken' => 'Un autre élément répond déjà à cette adresse (:language). Une langue laissée vide utilise l\'adresse d\'une autre langue : écrivez-en une (:language), ici ou dans l\'autre élément.',
+    ],
+
+    'seo' => [
+        'section' => 'Moteurs de recherche',
+        'section_help' => 'Facultatif. À défaut, le titre, l\'image de couverture et la description du site sont utilisés.',
+        'title' => 'Titre',
+        'title_help' => 'Affiché dans les résultats de recherche et dans l\'onglet du navigateur, à la place du titre.',
+        'description' => 'Description',
+        'description_help' => 'Une ou deux phrases affichées sous le titre dans les résultats de recherche.',
+        'image' => 'Image de partage',
+        'image_help' => 'Affichée quand l\'adresse est partagée sur un réseau social, à la place de l\'image de couverture.',
+        'noindex' => 'Exclure des moteurs de recherche',
+        'noindex_help' => 'La page reste accessible, mais il est demandé aux moteurs de recherche de ne pas la référencer et elle est absente du sitemap.',
+    ],
+
+    'settings' => [
+        'title' => 'Réglages',
+        'site' => 'Site',
+        'name' => 'Nom du site',
+        'description' => 'Description',
+        'description_help' => 'Une ou deux phrases sur le site. Les moteurs de recherche l\'affichent pour les pages sans description propre.',
+        'home_page' => 'Page d\'accueil',
+        'home_page_help' => 'La page affichée à la racine du site.',
+        'home_route' => 'Le site a sa propre route pour /',
+        'home_route_help' => 'La page choisie ici n\'est donc pas affichée à la racine du site. Pour l\'afficher, un développeur retire la route / de routes/web.php.',
+        'image' => 'Image de partage',
+        'image_help' => 'Affichée quand une page sans image propre est partagée sur un réseau social.',
+        'title_format' => 'Format du titre',
+        'title_format_help' => 'La façon dont le titre d\'une page est écrit dans les résultats de recherche et dans l\'onglet du navigateur. :title est le titre de la page, :site le nom du site.',
+        'noindex' => 'Demander aux moteurs de recherche de ne pas référencer le site',
+        'noindex_help' => 'Pour un site qui n\'est pas encore prêt. Chaque page demande à ne pas être référencée et le sitemap est désactivé.',
+        'contact' => 'Contact',
+        'email' => 'E-mail',
+        'phone' => 'Téléphone',
+        'address' => 'Adresse',
+        'social' => 'Profils sociaux',
+        'social_help' => 'L\'adresse complète de chaque profil. Laissez vide ce que le site n\'a pas.',
+    ],
+
+    'core' => [
+        'development' => 'Une copie de développement du cœur, pas une version publiée.',
+        'version' => 'Version :version',
+        'check' => 'Chercher une nouvelle version',
+        'available' => 'MelaCMS :version est disponible',
+        'available_help' => 'Lancez cette commande dans le projet, sur votre ordinateur, puis faites le commit et publiez le site comme d\'habitude.',
+        'whats_new' => 'Nouveautés de la version :version',
+        'check_failed' => 'Impossible de chercher une nouvelle version',
+        'newest' => 'MelaCMS :version est la version la plus récente',
+        'built_with' => 'Réalisé avec :name',
+    ],
+
+    'no_home' => [
+        'text' => 'Ce site n\'a pas encore de page d\'accueil.',
+        'choose' => 'Choisissez-en une sur la page Réglages de l\':admin, parmi les pages publiées.',
+        'admin' => 'administration',
+    ],
+];

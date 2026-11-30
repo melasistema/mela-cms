@@ -27,10 +27,10 @@
         @include('mela-cms::filament.mark', ['id' => 'mela-no-home-mark', 'size' => 56])
 
         <h1>{{ $siteName }}</h1>
-        <p>This site has no home page yet.</p>
+        <p>{{ \Melasistema\MelaCms\Labels::get('no_home.text') }}</p>
 
         @if ($adminUrl)
-            <p>Choose one on the Settings page of the <a href="{{ $adminUrl }}">admin</a>, among the published pages.</p>
+            <p>{!! str_replace(':admin', '<a href="'.e($adminUrl).'">'.e(\Melasistema\MelaCms\Labels::get('no_home.admin')).'</a>', e(\Melasistema\MelaCms\Labels::get('no_home.choose'))) !!}</p>
         @endif
     </main>
 </body>

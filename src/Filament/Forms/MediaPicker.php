@@ -7,6 +7,7 @@ use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Melasistema\MelaCms\Labels;
 use Melasistema\MelaCms\Models\Media;
 
 /**
@@ -50,9 +51,10 @@ class MediaPicker extends Select
                     $fail(__('validation.exists', ['attribute' => $component->getValidationAttribute()]));
                 }
             })
-            ->createOptionModalHeading('Upload')
+            ->createOptionModalHeading(fn (): string => Labels::get('media.upload'))
             ->createOptionForm(fn (MediaPicker $component): array => [
                 MediaUpload::make('file')
+                    ->label(Labels::get('media.singular'))
                     ->hiddenLabel()
                     ->imagesOnly($component->imagesOnly)
                     ->storeFileNamesIn('file_name')

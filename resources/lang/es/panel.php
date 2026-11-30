@@ -1,0 +1,133 @@
+<?php
+
+return [
+    'pages' => [
+        'singular' => 'página',
+        'plural' => 'páginas',
+        'title' => 'Título',
+        'address' => 'Dirección',
+        'address_help' => 'La dirección de la página en el sitio, después del dominio. Un idioma que se deja vacío usa la dirección del idioma predeterminado.',
+        'text' => 'Texto',
+        'published_at' => 'Fecha de publicación',
+        'published_at_help' => 'Vacía: un borrador, visible solo para quien ha iniciado sesión. Una fecha futura: pública a partir de esa fecha.',
+        'template' => 'Plantilla',
+        'template_help' => 'El aspecto de la página en el sitio.',
+        'template_default' => 'Predeterminada',
+        'cover' => 'Imagen de portada',
+        'home' => 'Página de inicio',
+        'status' => 'Estado',
+        'updated_at' => 'Último cambio',
+        'view' => 'Ver',
+        'home_kept' => 'La página de inicio no se puede eliminar. Primero elija otra en la página Ajustes.',
+    ],
+
+    'status' => [
+        'draft' => 'Borrador',
+        'scheduled' => 'Programado',
+        'published' => 'Publicado',
+    ],
+
+    'media' => [
+        'singular' => 'archivo',
+        'plural' => 'medios',
+        'navigation' => 'Medios',
+        'type' => 'Tipo',
+        'images' => 'Imágenes',
+        'documents' => 'Documentos',
+        'name' => 'Nombre',
+        'alt' => 'Texto alternativo',
+        'alt_help' => 'Lo que muestra la imagen, para quien no puede verla y para los buscadores.',
+        'upload' => 'Subir',
+        'files' => 'Archivos',
+        'uploaded' => '{1} 1 archivo subido|[2,*] :count archivos subidos',
+    ],
+
+    'users' => [
+        'singular' => 'usuario',
+        'plural' => 'usuarios',
+        'name' => 'Nombre',
+        'email' => 'Correo electrónico',
+        'password' => 'Contraseña',
+        'password_help' => 'Deje vacío para mantener la contraseña actual.',
+        'role' => 'Rol',
+    ],
+
+    'roles' => [
+        'super-admin' => 'Superadministrador',
+        'admin' => 'Administrador',
+        'editor' => 'Editor',
+    ],
+
+    'languages' => [
+        'title' => 'Idiomas',
+        'locales' => 'Idiomas del sitio',
+        'locales_help' => 'Los idiomas en los que se publica el sitio.',
+        'default' => 'Idioma predeterminado',
+        'default_help' => 'Se encuentra en la raíz del sitio. Cada uno de los demás idiomas tiene su propia dirección.',
+        'admin' => 'Idioma del panel',
+        'admin_help' => 'El idioma de este panel. No tiene que ser un idioma del sitio.',
+        'translations' => 'Traducciones',
+    ],
+
+    'slug' => [
+        'path_format' => 'Use letras minúsculas, números y guiones, con una barra entre dos niveles.',
+        'format' => 'Use solo letras minúsculas, números y guiones.',
+        'reserved' => 'El sitio ya usa esta dirección.',
+        'taken' => 'Otro elemento ya responde a esta dirección en :language. Un idioma que se deja vacío usa la dirección de otro idioma: escriba una para :language, aquí o en el otro elemento.',
+    ],
+
+    'seo' => [
+        'section' => 'Buscadores',
+        'section_help' => 'Opcional. Si faltan, se usan el título, la imagen de portada y la descripción del sitio.',
+        'title' => 'Título',
+        'title_help' => 'Se muestra en los resultados de búsqueda y en la pestaña del navegador, en lugar del título.',
+        'description' => 'Descripción',
+        'description_help' => 'Una o dos frases que se muestran bajo el título en los resultados de búsqueda.',
+        'image' => 'Imagen para compartir',
+        'image_help' => 'Se muestra cuando la dirección se comparte en una red social, en lugar de la imagen de portada.',
+        'noindex' => 'Excluir de los buscadores',
+        'noindex_help' => 'La página sigue accesible, pero se pide a los buscadores que no la incluyan y queda fuera del sitemap.',
+    ],
+
+    'settings' => [
+        'title' => 'Ajustes',
+        'site' => 'Sitio',
+        'name' => 'Nombre del sitio',
+        'description' => 'Descripción',
+        'description_help' => 'Una o dos frases sobre el sitio. Los buscadores la muestran en las páginas sin descripción propia.',
+        'home_page' => 'Página de inicio',
+        'home_page_help' => 'La página que se muestra en la raíz del sitio.',
+        'home_route' => 'El sitio tiene su propia ruta para /',
+        'home_route_help' => 'Por eso la página elegida aquí no se muestra en la raíz del sitio. Para mostrarla, un desarrollador quita la ruta / de routes/web.php.',
+        'image' => 'Imagen para compartir',
+        'image_help' => 'Se muestra cuando una página sin imagen propia se comparte en una red social.',
+        'title_format' => 'Formato del título',
+        'title_format_help' => 'Cómo se escribe el título de una página en los resultados de búsqueda y en la pestaña del navegador. :title es el título de la página, :site el nombre del sitio.',
+        'noindex' => 'Pedir a los buscadores que no incluyan el sitio',
+        'noindex_help' => 'Para un sitio que aún no está listo. Cada página pide que no se incluya y el sitemap queda desactivado.',
+        'contact' => 'Contacto',
+        'email' => 'Correo electrónico',
+        'phone' => 'Teléfono',
+        'address' => 'Dirección',
+        'social' => 'Perfiles sociales',
+        'social_help' => 'La dirección completa de cada perfil. Deje vacío lo que el sitio no tenga.',
+    ],
+
+    'core' => [
+        'development' => 'Una copia de desarrollo del núcleo, no una versión publicada.',
+        'version' => 'Versión :version',
+        'check' => 'Buscar una nueva versión',
+        'available' => 'MelaCMS :version está disponible',
+        'available_help' => 'Ejecute este comando en el proyecto, en su ordenador, y después haga el commit y publique el sitio como siempre.',
+        'whats_new' => 'Novedades de la versión :version',
+        'check_failed' => 'No se pudo buscar una nueva versión',
+        'newest' => 'MelaCMS :version es la versión más reciente',
+        'built_with' => 'Creado con :name',
+    ],
+
+    'no_home' => [
+        'text' => 'Este sitio aún no tiene página de inicio.',
+        'choose' => 'Elija una en la página Ajustes del :admin, entre las páginas publicadas.',
+        'admin' => 'panel',
+    ],
+];
