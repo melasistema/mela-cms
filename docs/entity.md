@@ -397,6 +397,8 @@ class ServiceController
 
 `for()` also tells search engines which languages the record is written in. A language counts when it has a value in a translated attribute other than the slug, or in a column cast to `array`. The address in any other language still answers, with the text it falls back to: it is left out of `@hreflang` and the sitemap, and its canonical is the address of the text it shows. A model whose texts are somewhere else, such as a related table, says its languages itself with a method `translatedLanguages(): array`.
 
+A list with many records can use `paginate()` with no other change: from the second page on, the canonical and `@hreflang` keep `?page`. They drop the rest of the query string, so keep the parameter name `page`.
+
 ### 5. Routes
 
 **`routes/web.php`**, add:

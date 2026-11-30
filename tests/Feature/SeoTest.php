@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Melasistema\MelaCms\Concerns\HasSeo;
 use Melasistema\MelaCms\Enums\Role;
@@ -405,6 +406,44 @@ it('prints no hreflang for a page in one language', function (array $attributes)
     'a removed language' => [['title' => ['en' => 'About us', 'fr' => 'À propos']]],
     'an empty field' => [['fields' => ['note' => ['en' => 'Hi', 'it' => null]]]],
 ]);
+
+it('gives every page of a list its own address', function () {
+    Route::middleware('web')->get('/blog', fn () => Blade::render("@seo\n@hreflang"));
+
+    $html = $this->get('/it/blog?utm_source=x&page=2&sort=title')
+        ->assertSee('<link rel="canonical" href="http://localhost/it/blog?page=2">', false)
+        ->assertSee('<meta property="og:url" content="http://localhost/it/blog?page=2">', false)
+        ->getContent();
+
+    // An address that is not its own canonical may not be announced.
+    expect(hreflangs($html))->toBe([
+        'en http://localhost/blog?page=2',
+        'it http://localhost/it/blog?page=2',
+        'x-default http://localhost/blog?page=2',
+    ])
+        // A visitor who changes language starts from the first page.
+        ->and(app(Languages::class)->alternates()['en'])->toBe('http://localhost/blog');
+});
+
+it('keeps the page of a list in the language of the text it shows', function () {
+    seoPage(['title' => ['en' => 'News'], 'slug' => ['en' => 'news']]);
+
+    $this->get('/it/news?page=3')->assertOk()
+        ->assertSee('<link rel="canonical" href="http://localhost/news?page=3">', false);
+});
+
+it('reads the page of the address as the paginator does', function () {
+    Route::middleware('web')->get('/blog', fn () => Blade::render('@seo'));
+
+    $canonical = fn (string $query) => Str::betweenFirst($this->get('/blog?'.$query)->assertOk()->getContent(), 'canonical" href="http://localhost/blog', '">');
+
+    expect($canonical('page=2'))->toBe('?page=2')
+        ->and($canonical('page=%2B2'))->toBe('?page=2');
+
+    foreach (['page=1', 'page=0', 'page=-2', 'page=', 'page=2abc', 'page=2.5', 'page[]=2', 'page=%22%3E%3Cb%3E'] as $query) {
+        expect($canonical($query))->toBe('', $query);
+    }
+});
 
 it('keeps the root as the address of a home page in one language', function () {
     $home = seoPage(['title' => ['en' => 'Home']]);
