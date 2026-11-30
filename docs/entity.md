@@ -395,6 +395,8 @@ class ServiceController
 
 `whereSlug()` looks for the slug in the language of the request. A language without a slug uses the one of the default language, then of the next site language that has one. When two records meet at one address, the one with its own slug in that language comes first, so call `whereSlug()` before any `orderBy()`. Both calls in `show()` are needed on every route that shows one record: without `localize()` the language switcher points to an address that does not exist, and without `for()` the page has the title of the site.
 
+`for()` also tells search engines which languages the record is written in. A language counts when it has a value in a translated attribute other than the slug, or in a column cast to `array`. The address in any other language still answers, with the text it falls back to: it is left out of `@hreflang` and the sitemap, and its canonical is the address of the text it shows. A model whose texts are somewhere else, such as a related table, says its languages itself with a method `translatedLanguages(): array`.
+
 ### 5. Routes
 
 **`routes/web.php`**, add:

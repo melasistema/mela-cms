@@ -149,6 +149,19 @@ class EntityGuideTest extends TestCase
             ->assertDontSee('hidden');
     }
 
+    public function test_the_entity_of_the_guide_is_announced_only_in_the_languages_it_is_written_in(): void
+    {
+        $this->service(['title' => ['en' => 'Web design'], 'excerpt' => ['en' => 'Fast.'], 'body' => ['en' => '<p>How.</p>']]);
+
+        $this->get('/it/services/design-web')
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="http://localhost/services/web-design">', false)
+            ->assertSee('<a href="http://localhost/it/services/design-web" hreflang="it">IT</a>', false)
+            ->assertDontSee('rel="alternate"', false);
+
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/it/services/design-web');
+    }
+
     public function test_an_editor_works_on_the_entity_of_the_guide_in_the_panel(): void
     {
         $editor = User::create(['name' => 'Editor', 'email' => 'editor@example.com', 'password' => bcrypt('password')]);
