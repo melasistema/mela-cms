@@ -71,6 +71,13 @@ class MelaCmsServiceProvider extends ServiceProvider
         Blade::directive('seo', fn () => '<?php echo app(\\'.Seo::class.'::class)->render()."\n"; ?>');
         Blade::directive('richtext', fn (string $expression) => '<?php echo \\'.RichContent::class."::html({$expression}); ?>");
 
+        // Rows saved before RichText saved an empty text as empty, and plain
+        // rich editors of a site: the model is read as if it had no text in
+        // that language, so it falls back.
+        Event::listen('eloquent.retrieved: *', function (string $event, array $payload): void {
+            $this->forgetEmptyRichText($payload[0]);
+        });
+
         // The pages of the site, at every address that no other route takes.
         // A fallback route of the site replaces this one.
         Route::fallback(PageController::class)->middleware('web');
@@ -131,5 +138,42 @@ class MelaCmsServiceProvider extends ServiceProvider
         }
 
         config(['mela-cms' => $config]);
+    }
+
+    private function forgetEmptyRichText(Model $model): void
+    {
+        if (! method_exists($model, 'getTranslatableAttributes')) {
+            return;
+        }
+
+        $attributes = $model->getAttributes();
+        $changed = [];
+
+        foreach ($model->getTranslatableAttributes() as $key) {
+            $raw = (string) ($attributes[$key] ?? '');
+
+            // Cheap for the texts that have none.
+            if (stripos($raw, '<p') === false) {
+                continue;
+            }
+
+            $translations = json_decode($raw, true);
+
+            if (! is_array($translations)) {
+                continue;
+            }
+
+            $texts = array_filter($translations, fn (mixed $text): bool => ! RichContent::isEmpty($text));
+
+            if (count($texts) !== count($translations)) {
+                $changed[$key] = json_encode($texts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+
+        if ($changed !== []) {
+            // As read from the database, so the model is not changed.
+            $model->setRawAttributes([...$attributes, ...$changed]);
+            $model->syncOriginalAttributes(array_keys($changed));
+        }
     }
 }

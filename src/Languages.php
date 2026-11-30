@@ -269,7 +269,7 @@ class Languages
     {
         return match (true) {
             is_array($value) => array_any($value, $this->isText(...)),
-            is_string($value) => filled(preg_replace('~</?p(\s[^>]*)?>|<br\s*/?>|&nbsp;|\x{A0}~iu', '', $value) ?? $value),
+            is_string($value) => ! RichContent::isEmpty($value),
             default => $value !== null && ! is_bool($value),
         };
     }
@@ -309,7 +309,7 @@ class Languages
 
     /**
      * The first value among [locale => value] that is not empty, in the order
-     * of fallbacks().
+     * of fallbacks(). An empty rich text is empty.
      *
      * @param  array<string, mixed>  $translations
      */
@@ -317,7 +317,7 @@ class Languages
     {
         return array_find(
             array_map(fn (string $language) => $translations[$language] ?? null, $this->fallbacks($locale)),
-            fn (mixed $value) => filled($value),
+            fn (mixed $value) => filled($value) && ! RichContent::isEmpty($value),
         );
     }
 
