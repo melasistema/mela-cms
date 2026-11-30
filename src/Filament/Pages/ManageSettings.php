@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Melasistema\MelaCms\Filament\Forms\MediaPicker;
 use Melasistema\MelaCms\Filament\Forms\Translations;
+use Melasistema\MelaCms\FormValues;
 use Melasistema\MelaCms\Install\Changelog;
 use Melasistema\MelaCms\Install\CoreVersion;
 use Melasistema\MelaCms\Models\Page;
@@ -239,7 +240,7 @@ class ManageSettings extends SettingsPage
 
     public function save(): void
     {
-        app(Settings::class)->merge('site', $this->form->getState());
+        app(Settings::class)->merge('site', $this->form->getState(), FormValues::paths($this->form));
 
         $this->notifySaved();
     }
