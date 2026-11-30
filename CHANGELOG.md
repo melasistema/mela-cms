@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.1](https://github.com/melasistema/mela-cms/compare/v0.13.0...v0.13.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* keep image sizes that cannot be made again ([3f436d4](https://github.com/melasistema/mela-cms/commit/3f436d4dc6d6217ab7ec4e6ad06b5d3be535c6a0))
+* refuse two records at one address ([11dfea4](https://github.com/melasistema/mela-cms/commit/11dfea4eb17dde49650fa66e05053a538701f11d))
+
 ## [0.13.0](https://github.com/melasistema/mela-cms/compare/v0.12.4...v0.13.0) (2026-11-29)
 
 
