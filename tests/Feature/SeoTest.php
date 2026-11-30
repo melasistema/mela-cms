@@ -296,7 +296,7 @@ it('reads the tags of a site entity from its title', function () {
 });
 
 it('lists the published pages in the sitemap, in every language', function () {
-    $home = seoPage(['title' => ['en' => 'Home'], 'slug' => ['en' => 'home']]);
+    $home = seoPage(['title' => ['en' => 'Home', 'it' => 'Home'], 'slug' => ['en' => 'home']]);
     seoPage();
     seoPage(['slug' => ['en' => 'hidden'], 'seo' => ['noindex' => true]]);
     seoPage(['slug' => ['en' => 'draft'], 'published_at' => null]);
@@ -336,4 +336,177 @@ it('removes the sitemap when the site lists nothing', function () {
     config(['mela-cms.sitemap' => []]);
 
     $this->get('/sitemap.xml')->assertNotFound();
+});
+
+/** @return list<string> */
+function hreflangs(string $html): array
+{
+    preg_match_all('/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/', $html, $matches);
+
+    return array_map(fn (string $locale, string $url) => "{$locale} {$url}", $matches[1], $matches[2]);
+}
+
+it('announces a page only in the languages it is written in', function () {
+    app(Languages::class)->update(['en', 'it', 'de'], 'en', 'en');
+
+    seoPage();
+
+    $expected = ['en http://localhost/about', 'it http://localhost/it/chi-siamo', 'x-default http://localhost/about'];
+
+    expect(hreflangs($this->get('/it/chi-siamo')->getContent()))->toBe($expected);
+
+    // German answers with the English text: English is the address to keep.
+    $html = $this->get('/de/about')->assertOk()
+        ->assertSee('<link rel="canonical" href="http://localhost/about">', false)
+        ->assertSee('<meta property="og:url" content="http://localhost/about">', false)
+        ->assertSee('<meta property="og:locale" content="en_US">', false)
+        ->getContent();
+
+    expect(hreflangs($html))->toBe($expected)
+        // A visitor can still switch to every language.
+        ->and(array_keys(app(Languages::class)->alternates()))->toBe(['en', 'it', 'de']);
+
+    $sitemap = $this->get('/sitemap.xml')->getContent();
+
+    expect($sitemap)->toContain('<loc>http://localhost/it/chi-siamo</loc>')->not->toContain('/de/');
+});
+
+it('follows the order of the fallbacks for a page not written in the default language', function () {
+    app(Languages::class)->update(['en', 'it', 'de'], 'en', 'en');
+
+    seoPage(['title' => ['de' => 'Über uns', 'it' => 'Chi siamo'], 'slug' => ['de' => 'ueber-uns', 'it' => 'chi-siamo']]);
+
+    $html = $this->get('/chi-siamo')->assertOk()
+        ->assertSee('<link rel="canonical" href="http://localhost/it/chi-siamo">', false)
+        ->getContent();
+
+    expect(hreflangs($html))->toBe([
+        'it http://localhost/it/chi-siamo',
+        'de http://localhost/de/ueber-uns',
+        'x-default http://localhost/it/chi-siamo',
+    ]);
+});
+
+it('prints no hreflang for a page in one language', function (array $attributes) {
+    seoPage(['title' => ['en' => 'About us'], ...$attributes]);
+
+    $html = $this->get('/it/'.($attributes['slug']['it'] ?? 'chi-siamo'))->assertOk()
+        ->assertSee('<link rel="canonical" href="http://localhost/about">', false)
+        ->getContent();
+
+    expect(hreflangs($html))->toBe([])
+        ->and($this->get('/sitemap.xml')->getContent())->not->toContain('/it')->not->toContain('xhtml:link');
+})->with([
+    'only an address' => [[]],
+    // What an empty rich text field of the panel saves.
+    'an empty rich text' => [['body' => ['en' => '<p>Hello</p>', 'it' => '<p></p>']]],
+    'spaces only' => [['body' => ['en' => '<p>Hello</p>', 'it' => '<p>&nbsp; </p><p><br></p>']]],
+    'a switch that is off' => [['fields' => ['hero' => ['en' => true, 'it' => false]]]],
+    'a removed language' => [['title' => ['en' => 'About us', 'fr' => 'À propos']]],
+    'an empty field' => [['fields' => ['note' => ['en' => 'Hi', 'it' => null]]]],
+]);
+
+it('keeps the root as the address of a home page in one language', function () {
+    $home = seoPage(['title' => ['en' => 'Home']]);
+    app(Settings::class)->merge('site', ['home_page' => $home->id]);
+
+    $html = $this->get('/it')->assertOk()->assertSee('<link rel="canonical" href="http://localhost">', false)->getContent();
+
+    expect(hreflangs($html))->toBe([])
+        ->and($this->get('/sitemap.xml')->getContent())->not->toContain('/it');
+});
+
+it('counts every text of a page', function (array $attributes) {
+    app(Languages::class)->update(['en', 'it', 'de'], 'en', 'en');
+
+    seoPage(['title' => ['en' => 'About us'], ...$attributes]);
+
+    $this->get('/it/chi-siamo')->assertOk()
+        ->assertSee('<link rel="canonical" href="http://localhost/it/chi-siamo">', false)
+        ->assertSee('hreflang="it" href="http://localhost/it/chi-siamo"', false);
+
+    expect($this->get('/sitemap.xml')->getContent())
+        ->toContain('<loc>http://localhost/it/chi-siamo</loc>')
+        ->not->toContain('/de/');
+})->with([
+    'body' => [['body' => ['it' => '<p>Ciao</p>']]],
+    'an image in the body' => [['body' => ['it' => '<p><img src="a.jpg"></p>']]],
+    'a field of the site' => [['fields' => ['hero' => ['title' => ['en' => 'Hi', 'it' => 'Ciao']]]]],
+    'a custom block in the body' => [['body' => ['it' => '<div data-type="customBlock" data-id="map"></div>']]],
+    'a file in a field' => [['fields' => ['download' => ['it' => 1]]]],
+    'a list in a field' => [['fields' => ['points' => ['it' => [['text' => 'Uno']]]]]],
+    'the search engine title' => [['seo' => ['title' => ['it' => 'Chi siamo']]]],
+]);
+
+it('announces every language of a page without a text in any of them', function () {
+    $page = seoPage(['title' => ['fr' => 'À propos']]);
+
+    expect(app(Languages::class)->of($page))->toBe(['en', 'it']);
+
+    $this->get('/it/chi-siamo')->assertOk()
+        ->assertSee('<link rel="canonical" href="http://localhost/it/chi-siamo">', false)
+        ->assertSee('hreflang="en" href="http://localhost/about"', false);
+});
+
+it('lets a model and a route say the languages themselves', function () {
+    Schema::create('posts', function (Blueprint $table) {
+        $table->id();
+        $table->json('title');
+        $table->json('slug');
+        $table->timestamp('published_at')->nullable();
+        $table->timestamps();
+    });
+
+    $post = new class extends Post
+    {
+        protected $table = 'posts';
+
+        public function translatedLanguages(): array
+        {
+            return ['it', 'fr'];
+        }
+    };
+    $post->fill(['title' => ['en' => 'News'], 'slug' => ['en' => 'news']])->save();
+
+    expect(app(Languages::class)->of($post))->toBe(['it']);
+
+    Route::middleware('web')->get('/own', function (Seo $seo, Languages $languages) {
+        $seo->for(new Page(['title' => ['en' => 'Own']]));
+        $languages->localize(['en' => 'other', 'it' => 'altro']);
+        $languages->translatedIn(['en', 'it']);
+
+        return Blade::render("@seo\n@hreflang");
+    });
+    Route::middleware('web')->get('/plain', fn () => Blade::render("@seo\n@hreflang"));
+
+    $this->get('/it/own')->assertSee('<link rel="canonical" href="http://localhost/it/own">', false);
+
+    // What one request said does not reach the next.
+    app(Languages::class)->localize([]);
+    app(Languages::class)->translatedIn(['en']);
+
+    expect(hreflangs($this->get('/it/plain')->getContent()))->toHaveCount(3);
+});
+
+it('ignores a removed language a route names', function () {
+    app(Languages::class)->translatedIn(['fr']);
+
+    expect(app(Languages::class)->written())->toBe(['en', 'it']);
+});
+
+it('does not take an empty rich text saved in the panel for a translation', function () {
+    $this->actingAs(seoUser(Role::Editor));
+
+    Livewire::test(CreatePage::class)
+        ->fillForm(['title.en' => 'About us', 'slug.en' => 'about', 'body.en' => '<p>Hello</p>'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(app(Languages::class)->of(Page::query()->sole()))->toBe(['en']);
+});
+
+it('announces every language of a model without translations', function () {
+    $user = seoUser(Role::Admin);
+
+    expect(app(Languages::class)->of($user))->toBe(['en', 'it']);
 });

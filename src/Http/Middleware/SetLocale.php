@@ -24,6 +24,9 @@ class SetLocale
 
     public function handle(Request $request, Closure $next): Response
     {
+        // In tests the same instance answers more than one request.
+        $this->languages->translatedIn([]);
+
         $subdomains = config('mela-cms.locale_urls') === 'subdomain';
         $slug = $subdomains ? Str::before($request->getHost(), '.') : (string) $request->segment(1);
         $locale = $this->languages->fromSlug($slug);

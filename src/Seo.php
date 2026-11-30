@@ -62,6 +62,7 @@ class Seo
     public function for(Model $model): static
     {
         $this->model = $model;
+        $this->languages->translatedIn($this->languages->of($model));
 
         if (method_exists($model, 'seoTitle')) {
             $this->title = $model->seoTitle();
@@ -191,11 +192,12 @@ class Seo
 
     /**
      * The address search engines should keep for the page: the current one
-     * without its query string.
+     * without its query string. A page not written in the language of the
+     * request gives its address in the language of the text it shows.
      */
     public function getCanonical(): string
     {
-        return url()->current();
+        return $this->languages->shownUrl() ?? url()->current();
     }
 
     /**
@@ -228,7 +230,7 @@ class Seo
         }
 
         $tags[] = $this->meta('property', 'og:url', $canonical);
-        $tags[] = $this->meta('property', 'og:locale', $this->ogLocale($this->languages->current()));
+        $tags[] = $this->meta('property', 'og:locale', $this->ogLocale($this->languages->shown()));
 
         if ($image !== null) {
             // The original file: not every network reads the WebP sizes.

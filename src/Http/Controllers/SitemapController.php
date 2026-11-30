@@ -9,7 +9,7 @@ use Melasistema\MelaCms\Settings;
 
 /**
  * /sitemap.xml: every address of the site search engines should know, in
- * each language. What goes in it is listed under `sitemap` in
+ * each language it is written in. What goes in it is listed under `sitemap` in
  * config/mela-cms.php: model classes with a url($locale) method, and plain
  * paths for the pages a site serves with its own routes.
  */
@@ -27,7 +27,7 @@ class SitemapController
 
         foreach ($entries as $entry) {
             if (! is_subclass_of($entry, Model::class)) {
-                $xml .= $this->urls(fn (string $locale) => $languages->url($locale, (string) $entry), null, $languages);
+                $xml .= $this->urls(fn (string $locale) => $languages->url($locale, (string) $entry), null, $languages->all());
 
                 continue;
             }
@@ -43,7 +43,7 @@ class SitemapController
                     continue;
                 }
 
-                $xml .= $this->urls($record->url(...), $record->updated_at?->toAtomString(), $languages);
+                $xml .= $this->urls($record->url(...), $record->updated_at?->toAtomString(), $languages->of($record));
             }
         }
 
@@ -54,10 +54,11 @@ class SitemapController
      * One <url> per language, each naming the others as alternates.
      *
      * @param  callable(string): string  $url
+     * @param  list<string>  $locales
      */
-    private function urls(callable $url, ?string $lastModified, Languages $languages): string
+    private function urls(callable $url, ?string $lastModified, array $locales): string
     {
-        $urls = array_combine($languages->all(), array_map($url, $languages->all()));
+        $urls = array_combine($locales, array_map($url, $locales));
         $xml = '';
 
         foreach ($urls as $address) {

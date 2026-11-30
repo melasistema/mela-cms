@@ -2,6 +2,7 @@
 
 namespace Melasistema\MelaCms;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Locale;
@@ -28,6 +29,13 @@ class Languages
      * @var array<string, string>
      */
     private array $paths = [];
+
+    /**
+     * The languages the current page is written in, when not all of them.
+     *
+     * @var list<string>
+     */
+    private array $written = [];
 
     public function __construct(private Settings $settings) {}
 
@@ -168,24 +176,123 @@ class Languages
     }
 
     /**
-     * The <link rel="alternate" hreflang> tags of the current page. Empty
-     * when the site has one language.
+     * Tell in which languages the current page is written. Search engines are
+     * told about no other: hreflang() leaves them out, and the canonical
+     * address of the page in such a language is the one whose text it shows.
+     * Seo::for($model) calls it with the languages of the record. An empty
+     * list means every language.
+     *
+     * @param  array<int, string>  $locales
+     */
+    public function translatedIn(array $locales): void
+    {
+        $this->written = array_values(array_intersect($this->all(), $locales));
+    }
+
+    /**
+     * The languages the current page is written in.
+     *
+     * @return list<string>
+     */
+    public function written(): array
+    {
+        return $this->written ?: $this->all();
+    }
+
+    /**
+     * The language of the text the current page shows: the one of the
+     * request, or the one it falls back to.
+     */
+    public function shown(): string
+    {
+        return array_find($this->fallbacks(), fn (string $locale) => in_array($locale, $this->written, true)) ?? $this->current();
+    }
+
+    /**
+     * The address of the current page in the language of the text it shows.
+     * Null when that is the language of the request.
+     */
+    public function shownUrl(): ?string
+    {
+        $locale = $this->shown();
+
+        return $locale === $this->current() ? null : $this->url($locale, $this->paths[$locale] ?? null);
+    }
+
+    /**
+     * The site languages a record is written in. A model can say it with a
+     * translatedLanguages() method. Otherwise a language counts when it has a
+     * value in a translated attribute other than the slug, or in a JSON
+     * column such as `seo` or `fields`. A record without translations, or
+     * without a text in any site language, counts in all of them.
+     *
+     * @return list<string>
+     */
+    public function of(Model $model): array
+    {
+        if (method_exists($model, 'translatedLanguages')) {
+            return array_values(array_intersect($this->all(), $model->translatedLanguages())) ?: $this->all();
+        }
+
+        if (! method_exists($model, 'getTranslatableAttributes')) {
+            return $this->all();
+        }
+
+        $translated = array_diff($model->getTranslatableAttributes(), ['slug']);
+        $values = array_map($model->getTranslations(...), $translated);
+
+        foreach (array_keys($model->getCasts()) as $key) {
+            if ($model->hasCast($key, ['array', 'json', 'object', 'collection']) && ! in_array($key, $model->getTranslatableAttributes(), true)) {
+                $values[] = json_decode($model->getAttributes()[$key] ?? '', true);
+            }
+        }
+
+        return array_values(array_filter($this->all(), fn (string $locale) => $this->hasText($values, $locale))) ?: $this->all();
+    }
+
+    /**
+     * Whether [locale => value], at any depth, has a value in the language.
+     */
+    private function hasText(mixed $values, string $locale): bool
+    {
+        return is_array($values) && (
+            $this->isText($values[$locale] ?? null)
+            || array_any($values, fn (mixed $value) => $this->hasText($value, $locale))
+        );
+    }
+
+    /**
+     * An empty rich text is saved as an empty paragraph, and a switch is
+     * saved in every language: neither says that something was written.
+     */
+    private function isText(mixed $value): bool
+    {
+        return match (true) {
+            is_array($value) => array_any($value, $this->isText(...)),
+            is_string($value) => filled(preg_replace('~</?p(\s[^>]*)?>|<br\s*/?>|&nbsp;|\x{A0}~iu', '', $value) ?? $value),
+            default => $value !== null && ! is_bool($value),
+        };
+    }
+
+    /**
+     * The <link rel="alternate" hreflang> tags of the current page, for the
+     * languages it is written in. Empty when there is only one.
      */
     public function hreflang(): HtmlString
     {
-        if ($this->translations() === []) {
+        $alternates = array_intersect_key($this->alternates(), array_flip($this->written()));
+
+        if (count($alternates) < 2) {
             return new HtmlString('');
         }
 
         $tags = [];
 
-        $alternates = $this->alternates();
-
         foreach ($alternates as $locale => $url) {
             $tags[] = '<link rel="alternate" hreflang="'.e(str_replace('_', '-', $locale)).'" href="'.e($url).'">';
         }
 
-        $tags[] = '<link rel="alternate" hreflang="x-default" href="'.e($alternates[$this->default()]).'">';
+        $tags[] = '<link rel="alternate" hreflang="x-default" href="'.e($alternates[$this->default()] ?? reset($alternates)).'">';
 
         return new HtmlString(implode("\n", $tags));
     }

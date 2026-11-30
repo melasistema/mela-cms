@@ -46,7 +46,7 @@ class PageController
         // The language switcher and the hreflang tags follow the slug of each language.
         $languages->localize($page->paths());
 
-        // What @seo prints in the <head> of the view.
+        // What @seo prints in the <head> of the view, and the languages hreflang names.
         $seo->for($page);
 
         return response()->view($page->view(), ['page' => $page]);
