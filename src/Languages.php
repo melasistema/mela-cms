@@ -64,9 +64,9 @@ class Languages
     }
 
     /**
-     * Where the slug of a record is looked for when the language of the
-     * request, or the given one, has none: that language, then the default
-     * language, then the other site languages in their order.
+     * Where a slug or a text is looked for when the language of the request,
+     * or the given one, has none: that language, then the default language,
+     * then the other site languages in their order.
      *
      * @return list<string>
      */
@@ -192,16 +192,26 @@ class Languages
 
     /**
      * The value of the language of the request among [locale => value]. An
-     * empty one falls back to the default language of the site.
+     * empty one falls back to the default language of the site, then to the
+     * next site language that has one.
      */
     public function translation(mixed $translations, mixed $default = null): mixed
     {
-        $translations = is_array($translations) ? $translations : [];
+        return $this->firstFilled(is_array($translations) ? $translations : [], app()->getLocale()) ?? $default;
+    }
 
+    /**
+     * The first value among [locale => value] that is not empty, in the order
+     * of fallbacks().
+     *
+     * @param  array<string, mixed>  $translations
+     */
+    public function firstFilled(array $translations, ?string $locale = null): mixed
+    {
         return array_find(
-            [$translations[app()->getLocale()] ?? null, $translations[$this->default()] ?? null],
+            array_map(fn (string $language) => $translations[$language] ?? null, $this->fallbacks($locale)),
             fn (mixed $value) => filled($value),
-        ) ?? $default;
+        );
     }
 
     /**

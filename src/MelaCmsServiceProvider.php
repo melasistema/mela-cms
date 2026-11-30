@@ -3,6 +3,7 @@
 namespace Melasistema\MelaCms;
 
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\NoPendingMigrations;
 use Illuminate\Support\Facades\Blade;
@@ -39,10 +40,16 @@ class MelaCmsServiceProvider extends ServiceProvider
         $this->app->scoped(Languages::class);
         $this->app->scoped(Seo::class);
 
-        // A translation that is missing falls back to the default language of
-        // the site, not to the app's fallback locale.
+        // A translation that is missing falls back to the languages of the
+        // site in their order, not to the app's fallback locale. Spatie calls
+        // the callback only when it found another language itself, hence
+        // `fallbackAny`: the language it found is not used.
         $this->app->extend(Translatable::class, function (Translatable $translatable, $app) {
             $translatable->fallbackLocale = $app->make(Languages::class)->default();
+            $translatable->fallbackAny = true;
+            $translatable->missingKeyCallback = function (Model $model, string $key, string $locale): mixed {
+                return app(Languages::class)->firstFilled($model->getTranslations($key), $locale) ?? '';
+            };
 
             return $translatable;
         });

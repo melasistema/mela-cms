@@ -145,7 +145,7 @@ class Service extends Model
 }
 ```
 
-`$service->title` is in the language of the request and falls back to the default language of the site. The casts of `seo` and `published_at` come from the traits.
+`$service->title` is in the language of the request and falls back to the default language of the site, then to the next site language that has it. To know whether a text exists in one language, ask `$service->hasTranslation('title', $locale)`: `$service->title` is not empty for that reason. The casts of `seo` and `published_at` come from the traits.
 
 ### 3. Admin screen
 
