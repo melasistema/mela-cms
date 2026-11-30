@@ -5,6 +5,7 @@ use Filament\Notifications\Notification;
 use Filament\Panel;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -308,6 +309,118 @@ it('prints rich text without what could run in the browser', function () {
         ->not->toContain('old.test')
         ->and((string) RichContent::html(null))->toBe('')
         ->and(Blade::render('@richtext($body)', ['body' => '<p>Hi</p>']))->toBe('<p>Hi</p>');
+});
+
+function textImage(int $width = 2000, int $height = 1000, string $name = 'photo.jpg'): Media
+{
+    return Media::fromFile(UploadedFile::fake()->image($name, $width, $height)->store('media', 'public'));
+}
+
+/**
+ * The attributes of the images of a printed text.
+ *
+ * @return list<array<string, string>>
+ */
+function printedImages(string $body, mixed ...$options): array
+{
+    $document = new DOMDocument;
+    $document->loadHTML('<?xml encoding="utf-8"?>'.RichContent::html($body, ...$options), LIBXML_NOERROR);
+
+    return array_map(
+        fn (DOMElement $image): array => array_map(fn (DOMAttr $attribute) => $attribute->value, iterator_to_array($image->attributes)),
+        iterator_to_array($document->getElementsByTagName('img'), false),
+    );
+}
+
+it('prints an image of a text in its sizes, loaded when it comes near', function () {
+    $media = textImage();
+
+    expect(printedImages('<p>Hi</p><img data-id="'.$media->path.'" src="/old.jpg" alt="The team">'))->toEqual([[
+        'src' => $media->url(),
+        'alt' => 'The team',
+        'data-id' => $media->path,
+        'loading' => 'lazy',
+        'srcset' => $media->srcset(),
+        'sizes' => '(min-width: 2000px) 2000px, 100vw',
+        'width' => '2000',
+        'height' => '1000',
+    ]]);
+});
+
+it('takes the width of the images from the view', function () {
+    $media = textImage();
+    $body = '<img data-id="'.$media->path.'">';
+
+    expect(printedImages($body, sizes: '(min-width: 1024px) 720px, 100vw')[0]['sizes'])->toBe('(min-width: 1024px) 720px, 100vw')
+        ->and(Blade::render("@richtext(\$body, sizes: '50vw')", ['body' => $body]))->toContain('sizes="50vw"');
+});
+
+it('keeps the size an editor gave to an image', function (string $attributes, array $printed) {
+    $image = printedImages('<img data-id="'.textImage()->path.'" '.$attributes.'>', sizes: '50vw')[0];
+
+    // Older versions of tiptap-php end it with an empty declaration.
+    $image['style'] = rtrim($image['style'], '; ');
+
+    expect(Arr::only($image, ['width', 'height', 'style', 'sizes']))->toEqual($printed)
+        ->and($image)->toHaveKeys(['srcset', 'loading']);
+})->with([
+    'in pixels' => ['width="300" height="150"', ['width' => '300', 'height' => '150', 'style' => 'width: 300px; height: 150px', 'sizes' => '(min-width: 300px) 300px, 100vw']],
+    'with a unit' => ['width="300px"', ['width' => '300px', 'style' => 'width: 300px', 'sizes' => '(min-width: 300px) 300px, 100vw']],
+    'in percent' => ['width="50%"', ['width' => '50%', 'style' => 'width: 50%', 'sizes' => '50vw']],
+    'only the height' => ['height="150"', ['height' => '150', 'style' => 'height: 150px', 'sizes' => '50vw']],
+]);
+
+it('gives no sizes to an image that has none', function () {
+    $svg = Media::create(['disk' => 'public', 'path' => 'media/logo.svg', 'name' => 'Logo', 'mime_type' => 'image/svg+xml', 'width' => 0, 'height' => 0]);
+    Storage::disk('public')->put($svg->path, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+
+    $gone = textImage();
+    Storage::disk('public')->delete($gone->path);
+
+    $elsewhere = textImage();
+    $elsewhere->update(['disk' => 'other']);
+
+    $unknown = UploadedFile::fake()->image('unknown.jpg')->store('media', 'public');
+
+    foreach ([$svg->path, $gone->path, $elsewhere->path, $unknown] as $path) {
+        $image = printedImages('<img data-id="'.$path.'">')[0];
+
+        expect($image['loading'])->toBe('lazy')->and($image)->not->toHaveKeys(['srcset'])
+            ->and(array_diff(['sizes', 'width', 'height'], array_keys($image)))->toHaveCount(3);
+    }
+});
+
+it('trusts nothing of the sizes written in the text', function () {
+    $forged = 'srcset="https://evil.test/a.jpg 1w" sizes="1px" proportions="9"';
+
+    expect(printedImages('<img src="https://example.com/a.jpg" '.$forged.'>'))
+        ->toEqual([['src' => 'https://example.com/a.jpg', 'loading' => 'lazy']])
+        ->and(printedImages('<img data-id="'.textImage()->path.'" loading="eager" '.$forged.'>')[0])
+        ->toMatchArray(['loading' => 'eager', 'sizes' => '(min-width: 2000px) 2000px, 100vw', 'width' => '2000']);
+
+    // A text in the editor's own format may carry them too.
+    $json = json_encode(['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => [
+        'src' => 'https://example.com/a.jpg', 'srcset' => 'https://evil.test/a.jpg 1w', 'sizes' => '1px', 'proportions' => ['width' => 9, 'height' => 9],
+    ]]]]);
+
+    expect(printedImages($json))->toEqual([['src' => 'https://example.com/a.jpg', 'loading' => 'lazy']]);
+});
+
+it('reads the images of a text with one query', function () {
+    $first = textImage();
+    $second = textImage(600, 400);
+
+    DB::enableQueryLog();
+
+    $images = printedImages("<img data-id=\"{$first->path}\"><p>And</p><img data-id=\"{$second->path}\"><img data-id=\"{$first->path}\">");
+
+    expect(DB::getQueryLog())->toHaveCount(1)
+        ->and(array_column($images, 'width'))->toBe(['2000', '600', '2000']);
+
+    DB::flushQueryLog();
+    printedImages('<p>No images</p><img src="https://example.com/a.jpg">');
+
+    expect(DB::getQueryLog())->toBe([]);
 });
 
 it('reads the fields a site adds to a page', function () {
