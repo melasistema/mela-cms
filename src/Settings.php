@@ -47,34 +47,14 @@ class Settings
     /**
      * Save an array over the one already saved. What the new one does not
      * mention is kept, such as the translation in a language that is no
-     * longer a site language.
+     * longer a site language. What a form field holds replaces what was saved.
      *
      * @param  array<string, mixed>  $value
+     * @param  list<string>  $fields  Where the fields are in the array: `contact.email`.
      */
-    public function merge(string $key, array $value): void
+    public function merge(string $key, array $value, array $fields = []): void
     {
-        $this->set($key, static::mergeKeys(Arr::wrap($this->get($key)), $value));
-    }
-
-    /**
-     * @param  array<mixed>  $saved
-     * @param  array<mixed>  $new
-     * @return array<mixed>
-     */
-    private static function mergeKeys(array $saved, array $new): array
-    {
-        // A list is replaced as a whole, so an item removed from it is gone.
-        if (array_is_list($new) || array_is_list($saved)) {
-            return $new;
-        }
-
-        foreach ($new as $key => $value) {
-            $saved[$key] = is_array($value) && is_array($saved[$key] ?? null)
-                ? static::mergeKeys($saved[$key], $value)
-                : $value;
-        }
-
-        return $saved;
+        $this->set($key, FormValues::merge(Arr::wrap($this->get($key)), $value, $fields));
     }
 
     /**

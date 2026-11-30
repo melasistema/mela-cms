@@ -3,6 +3,7 @@
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Panel;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -182,6 +183,66 @@ it('saves the fields a site adds to the page', function () {
 
     expect(app(Settings::class)->get('site.booking_url'))->toBe('https://example.com/book')
         ->and(app(Settings::class)->get('site.name.en'))->toBe('My site');
+});
+
+/** The rows a key-value field holds in the browser. */
+function rows(array $values): array
+{
+    return array_map(fn ($value, $key) => ['key' => $key, 'value' => $value], $values, array_keys($values));
+}
+
+it('takes a key-value field as it is, so a removed key stays removed', function (string $field) {
+    app(Settings::class)->set('site', [
+        'contact' => ['email' => 'info@example.com', 'fax' => '+39 06 5678'],
+    ]);
+    app(Settings::class)->merge('site', Arr::undot([$field => ['monday' => '9-18', 'sunday' => '10-12']]));
+
+    $this->actingAs(settingsUser(Role::Admin));
+
+    Livewire::test(SiteSettingsPage::class)
+        ->set("data.{$field}", rows(['monday' => '9-17']))
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->get("site.{$field}"))->toBe(['monday' => '9-17'])
+        ->and(app(Settings::class)->get('site.contact.email'))->toBe('info@example.com')
+        ->and(app(Settings::class)->get('site.contact.fax'))->toBe('+39 06 5678');
+})->with(['hours', 'contact.offices', 'labels.it', 'hidden']);
+
+it('renames a key of a key-value field', function () {
+    app(Settings::class)->set('site', ['hours' => ['monday' => '9-18']]);
+
+    $this->actingAs(settingsUser(Role::Admin));
+
+    Livewire::test(SiteSettingsPage::class)
+        ->set('data.hours', rows(['weekdays' => '9-18']))
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->get('site.hours'))->toBe(['weekdays' => '9-18']);
+});
+
+it('keeps a key-value field of a removed language or that is hidden', function () {
+    app(Settings::class)->set('site', [
+        'labels' => ['en' => ['book' => 'Book', 'call' => 'Call'], 'it' => ['book' => 'Prenota']],
+        'shop' => ['currency' => 'EUR', 'fees' => ['card' => '1%']],
+    ]);
+    app(Languages::class)->update(['en'], 'en', 'en');
+    config(['test.hide_shop' => true]);
+    // Without fields, a list is still replaced and a map merged.
+    app(Settings::class)->merge('site', ['steps' => ['one', 'two']]);
+    app(Settings::class)->merge('site', ['steps' => ['one']]);
+
+    $this->actingAs(settingsUser(Role::Admin));
+
+    Livewire::test(SiteSettingsPage::class)
+        ->set('data.labels.en', rows(['book' => 'Book now']))
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->get('site.labels'))->toEqual(['en' => ['book' => 'Book now'], 'it' => ['book' => 'Prenota']])
+        ->and(app(Settings::class)->get('site.steps'))->toBe(['one'])
+        ->and(app(Settings::class)->get('site.shop'))->toEqual(['currency' => 'EUR', 'fees' => ['card' => '1%']]);
 });
 
 it('lets a site remove or replace the settings page', function () {

@@ -2,10 +2,8 @@
 
 namespace Melasistema\MelaCms\Filament\Concerns;
 
-use Filament\Forms\Components\Field;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
+use Melasistema\MelaCms\FormValues;
 
 /**
  * For the edit page of a record with fields inside a JSON column, such as the
@@ -47,17 +45,7 @@ trait KeepsHiddenValues
                 continue;
             }
 
-            $merged = $this->mergeValues($saved, $value);
-
-            // What a field holds is taken as it is: a key removed from a
-            // key-value field stays removed.
-            foreach ($paths as $path) {
-                if (str_starts_with($path, $column.'.') && Arr::has($data, $path)) {
-                    Arr::set($merged, Str::after($path, '.'), Arr::get($data, $path));
-                }
-            }
-
-            $data[$column] = $merged;
+            $data[$column] = FormValues::merge([$column => $saved], [$column => $value], $paths)[$column];
         }
 
         return $data;
@@ -70,32 +58,6 @@ trait KeepsHiddenValues
      */
     protected function fieldPaths(): array
     {
-        $prefix = $this->form->getStatePath().'.';
-
-        return array_values(array_map(
-            fn (Field $field): string => Str::chopStart($field->getStatePath(), $prefix),
-            $this->form->getFlatFields(withHidden: true),
-        ));
-    }
-
-    /**
-     * @param  array<mixed>  $saved
-     * @param  array<mixed>  $new
-     * @return array<mixed>
-     */
-    private function mergeValues(array $saved, array $new): array
-    {
-        // A list is replaced as a whole, so an item removed from it is gone.
-        if (array_is_list($new) || array_is_list($saved)) {
-            return $new;
-        }
-
-        foreach ($new as $key => $value) {
-            $saved[$key] = is_array($value) && is_array($saved[$key] ?? null)
-                ? $this->mergeValues($saved[$key], $value)
-                : $value;
-        }
-
-        return $saved;
+        return FormValues::paths($this->form);
     }
 }
