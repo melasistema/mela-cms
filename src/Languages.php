@@ -220,6 +220,18 @@ class Languages
     }
 
     /**
+     * The given address of the current page, at the page of the list that the
+     * request asks for with ?page, read as Laravel's paginator reads it. The
+     * first page is the address itself.
+     */
+    public function paged(string $url): string
+    {
+        $page = filter_var(request()->query('page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+
+        return $page === false ? $url : $url.'?page='.$page;
+    }
+
+    /**
      * The site languages a record is written in. A model can say it with a
      * translatedLanguages() method. Otherwise a language counts when it has a
      * value in a translated attribute other than the slug, or in a JSON
@@ -276,11 +288,13 @@ class Languages
 
     /**
      * The <link rel="alternate" hreflang> tags of the current page, for the
-     * languages it is written in. Empty when there is only one.
+     * languages it is written in. Empty when there is only one. They keep the
+     * page of a list, as the canonical does: search engines ignore an address
+     * that is not its own canonical.
      */
     public function hreflang(): HtmlString
     {
-        $alternates = array_intersect_key($this->alternates(), array_flip($this->written()));
+        $alternates = array_map($this->paged(...), array_intersect_key($this->alternates(), array_flip($this->written())));
 
         if (count($alternates) < 2) {
             return new HtmlString('');

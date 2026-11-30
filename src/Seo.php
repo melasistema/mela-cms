@@ -192,12 +192,13 @@ class Seo
 
     /**
      * The address search engines should keep for the page: the current one
-     * without its query string. A page not written in the language of the
-     * request gives its address in the language of the text it shows.
+     * without its query string, except the page of a list. A page not written
+     * in the language of the request gives its address in the language of the
+     * text it shows.
      */
     public function getCanonical(): string
     {
-        return $this->languages->shownUrl() ?? url()->current();
+        return $this->languages->paged($this->languages->shownUrl() ?? url()->current());
     }
 
     /**
