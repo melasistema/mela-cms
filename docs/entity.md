@@ -491,7 +491,7 @@ The views use the layout of the site. Whatever the layout is, its `<head>` print
 Rules for the views:
 
 - Link to a record with `$service->url()`, which keeps the language of the request.
-- Print rich text with `@richtext(...)`, never with `{!! !!}`.
+- Print rich text with `@richtext(...)`, never with `{!! !!}`. Its images come in their sizes, with lazy loading. Where the text has a maximum width, say it: `@richtext($service->body, sizes: '(min-width: 1024px) 720px, 100vw')`. Keep `height: auto` on images in the CSS, which Tailwind does by itself.
 - Print an image with `$media->url('thumb' | 'medium' | 'large')` and its translated `alt`.
 - Style with Tailwind classes and add interactions with Alpine, as in the rest of the site.
 
