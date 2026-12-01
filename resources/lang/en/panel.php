@@ -113,6 +113,8 @@ return [
         'home_page_help' => 'The page shown at the root of the site.',
         'home_route' => 'The site has its own route for /',
         'home_route_help' => 'So the page chosen here is not shown at the root of the site. To show it, a developer removes the / route from routes/web.php.',
+        'timezone' => 'Timezone',
+        'timezone_help' => 'The dates and times of this panel, such as the publication date of a page, are written in this timezone.',
         'image' => 'Share image',
         'image_help' => 'Shown when a page without an image of its own is shared on a social network.',
         'title_format' => 'Title format',

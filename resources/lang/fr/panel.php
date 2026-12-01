@@ -113,6 +113,8 @@ return [
         'home_page_help' => 'La page affichée à la racine du site.',
         'home_route' => 'Le site a sa propre route pour /',
         'home_route_help' => 'La page choisie ici n\'est donc pas affichée à la racine du site. Pour l\'afficher, un développeur retire la route / de routes/web.php.',
+        'timezone' => 'Fuseau horaire',
+        'timezone_help' => 'Les dates et les heures de ce panneau, comme la date de publication d\'une page, sont écrites dans ce fuseau horaire.',
         'image' => 'Image de partage',
         'image_help' => 'Affichée quand une page sans image propre est partagée sur un réseau social.',
         'title_format' => 'Format du titre',
