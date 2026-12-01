@@ -25,19 +25,15 @@ final readonly class CoreVersion
      */
     public function installed(): ?string
     {
-        $path = $this->project->path('vendor/composer/installed.json');
+        $path = $this->installedPath();
 
         if (! $this->files->exists($path)) {
             return null;
         }
 
-        foreach (json_decode($this->files->get($path), true)['packages'] ?? [] as $package) {
-            if (($package['name'] ?? null) === self::PACKAGE) {
-                return $this->release($package['version'] ?? '');
-            }
-        }
-
-        return null;
+        // Read on every panel page: PHP keeps this file compiled, and Composer
+        // writes the same in installed.json, which is several times larger.
+        return $this->release((require $path)['versions'][self::PACKAGE]['pretty_version'] ?? '');
     }
 
     /**
@@ -65,7 +61,20 @@ final readonly class CoreVersion
     {
         [$major, $minor] = explode('.', $version);
 
-        return $this->composer(['require', self::PACKAGE.":^{$major}.{$minor}", '--with-all-dependencies']);
+        $result = $this->composer(['require', self::PACKAGE.":^{$major}.{$minor}", '--with-all-dependencies']);
+
+        // With opcache on the command line, this process would go on reading
+        // the version it had before.
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($this->installedPath(), force: true);
+        }
+
+        return $result;
+    }
+
+    private function installedPath(): string
+    {
+        return $this->project->path('vendor/composer/installed.php');
     }
 
     /**

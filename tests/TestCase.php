@@ -115,4 +115,16 @@ abstract class TestCase extends Orchestra
             ...$options,
         ])->assertSuccessful();
     }
+
+    /** Leave behind what Composer does when it installed this version of the core. */
+    public function installedPackage(string $version): void
+    {
+        $path = $this->projectFile('vendor/composer/installed.php');
+
+        @mkdir(dirname($path), 0777, true);
+        file_put_contents($path, '<?php return '.var_export(['versions' => [
+            'filament/filament' => ['pretty_version' => 'v5.0.0'],
+            'melasistema/mela-cms' => ['pretty_version' => $version],
+        ]], true).';');
+    }
 }

@@ -105,9 +105,7 @@ it('shows the MelaCMS favicon', function () {
 });
 
 it('signs every admin page with MelaCMS and its version', function () {
-    $path = $this->projectFile('vendor/composer/installed.json');
-    @mkdir(dirname($path), 0777, true);
-    file_put_contents($path, json_encode(['packages' => [['name' => 'melasistema/mela-cms', 'version' => 'v0.8.1']]]));
+    $this->installedPackage('v0.8.1');
 
     $this->actingAs(userWithRole(Role::Editor))
         ->get('/admin')
@@ -117,9 +115,7 @@ it('signs every admin page with MelaCMS and its version', function () {
 });
 
 it('keeps the version off the login page', function () {
-    $path = $this->projectFile('vendor/composer/installed.json');
-    @mkdir(dirname($path), 0777, true);
-    file_put_contents($path, json_encode(['packages' => [['name' => 'melasistema/mela-cms', 'version' => 'v0.8.1']]]));
+    $this->installedPackage('v0.8.1');
 
     $this->get('/admin/login')
         ->assertOk()

@@ -265,10 +265,7 @@ function checkCore(): TestAction
 
 function settingsCore(string $version): void
 {
-    $path = test()->projectFile('vendor/composer/installed.json');
-
-    @mkdir(dirname($path), 0777, true);
-    file_put_contents($path, json_encode(['packages' => [['name' => 'melasistema/mela-cms', 'version' => $version]]]));
+    test()->installedPackage($version);
 }
 
 it('shows the MelaCMS version and what it brought', function () {

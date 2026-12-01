@@ -156,10 +156,7 @@ it('writes the rest of the core screens in the admin language', function () {
     expect(Page::templates()['default'])->toContain('«pages.template_default»')
         ->and(Labels::choice('media.uploaded', 2))->toContain('«media.uploaded»');
 
-    mkdir($this->projectFile('vendor/composer'), 0777, true);
-    file_put_contents($this->projectFile('vendor/composer/installed.json'), json_encode([
-        'packages' => [['name' => 'melasistema/mela-cms', 'version' => 'v0.5.2']],
-    ]));
+    $this->installedPackage('v0.5.2');
 
     $this->get('/admin/settings')->assertOk()
         ->assertSee('«core.version» 0.5.2')

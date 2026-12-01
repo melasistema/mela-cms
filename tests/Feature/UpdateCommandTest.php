@@ -190,13 +190,7 @@ it('ships a CI that checks the agent guides', function () {
 
 function installedCore(string $version): void
 {
-    $path = test()->projectFile('vendor/composer/installed.json');
-
-    @mkdir(dirname($path), 0777, true);
-    file_put_contents($path, json_encode(['packages' => [
-        ['name' => 'filament/filament', 'version' => 'v5.0.0'],
-        ['name' => 'melasistema/mela-cms', 'version' => $version],
-    ]]));
+    test()->installedPackage($version);
 }
 
 function fakeComposer(string $latest, bool $requireSucceeds = true): void
