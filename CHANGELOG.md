@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.0](https://github.com/melasistema/mela-cms/compare/v0.14.0...v0.15.0) (2026-12-01)
+
+
+### Features
+
+* let a user reset a forgotten password ([483ac3f](https://github.com/melasistema/mela-cms/commit/483ac3ffb99e9264936c96f4daf4a5895e3749db))
+* let an admin choose the timezone of the site ([e442921](https://github.com/melasistema/mela-cms/commit/e442921ab8864b6c83c86bf3bd620e7282f32cb5))
+
+
+### Bug Fixes
+
+* read the core version without decoding installed.json ([84ed624](https://github.com/melasistema/mela-cms/commit/84ed6247fea006e3f929d3b16b6a46a1048eb448))
+* warn at install and update when PHP cannot make the image sizes ([aea6ce0](https://github.com/melasistema/mela-cms/commit/aea6ce08ed31dfafcee1d56a567d0c3dab53cca8))
+
 ## [0.14.0](https://github.com/melasistema/mela-cms/compare/v0.13.1...v0.14.0) (2026-11-30)
 
 
