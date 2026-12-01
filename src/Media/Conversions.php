@@ -5,6 +5,8 @@ namespace Melasistema\MelaCms\Media;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\Encoders\WebpEncoder;
+use Intervention\Image\Exceptions\MissingDependencyException;
+use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 use Melasistema\MelaCms\Models\Media;
 use RuntimeException;
@@ -72,6 +74,24 @@ class Conversions
         }
 
         return $problems;
+    }
+
+    /**
+     * What this PHP lacks to make the sizes, or null when it can.
+     */
+    public function missing(): ?string
+    {
+        try {
+            $driver = $this->manager()->driver;
+
+            return $driver->supports(Format::WEBP)
+                ? null
+                : "The PHP extension {$driver->id()} cannot write WebP. MelaCMS needs GD or Imagick with WebP.";
+        } catch (MissingDependencyException) {
+            return 'MelaCMS needs the GD or Imagick extension of PHP, with WebP.';
+        } catch (Throwable $exception) {
+            return "The image extension of PHP does not work: {$exception->getMessage()}.";
+        }
     }
 
     /**

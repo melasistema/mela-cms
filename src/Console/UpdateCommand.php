@@ -5,6 +5,7 @@ namespace Melasistema\MelaCms\Console;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Facades\Process;
+use Melasistema\MelaCms\Console\Concerns\ChecksImages;
 use Melasistema\MelaCms\Console\Concerns\ReviewsTemplates;
 use Melasistema\MelaCms\Install\AgentGuide;
 use Melasistema\MelaCms\Install\Changelog;
@@ -22,7 +23,7 @@ use function Illuminate\Support\php_binary;
 
 class UpdateCommand extends Command
 {
-    use ReviewsTemplates;
+    use ChecksImages, ReviewsTemplates;
 
     protected $signature = 'mela:update
         {--installed : Apply the core already in vendor/, without looking for a newer version}
@@ -222,6 +223,7 @@ class UpdateCommand extends Command
         $composerScripts->ensureFilamentUpgrade();
         $agentGuide->sync();
         $storageLink->ensure();
+        $this->warnAboutImages();
 
         $waiting = $this->reviewTemplates($stubs);
 
