@@ -19,6 +19,8 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Melasistema\MelaCms\Filament\Pages\Auth\RequestPasswordReset;
+use Melasistema\MelaCms\Filament\Pages\Auth\ResetPassword;
 use Melasistema\MelaCms\Http\Middleware\SetAdminLocale;
 use Melasistema\MelaCms\Install\CoreVersion;
 use Melasistema\MelaCms\Settings;
@@ -43,6 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path(config('mela-cms.admin_path'))
             ->login()
+            ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             // The name an admin gave the site, in the language of the panel.
             ->brandName(fn () => app(Settings::class)->translated('site.name', config('app.name')))
             // The MelaCMS palette: Mela Blue for actions, the cool grays of Ink and Slate.
