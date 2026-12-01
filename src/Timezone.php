@@ -55,7 +55,7 @@ class Timezone
      */
     public static function available(): array
     {
-        // An older name, such as Europe/Kiev, stays valid once saved.
+        // One PHP accepts but does not list, such as +02:00, stays once saved.
         $names = array_filter([...DateTimeZone::listIdentifiers(), static::chosen()]);
 
         return array_combine($names, array_map(fn (string $name) => str_replace('_', ' ', $name), $names));

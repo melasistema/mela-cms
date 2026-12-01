@@ -101,7 +101,8 @@ it('keeps a saved timezone that is not in the list, unless it does not exist', f
 
     expect(app(Settings::class)->get('site.timezone'))->toBe($kept);
 })->with([
-    'an old name' => ['Europe/Kiev', 'Europe/Kiev'],
+    // Not an old name such as Europe/Kiev: Ubuntu and Debian do not install those.
+    'an offset' => ['+02:00', '+02:00'],
     'no longer valid' => ['Mars/Olympus', null],
     'not a text' => [['Europe/Rome'], null],
 ]);
