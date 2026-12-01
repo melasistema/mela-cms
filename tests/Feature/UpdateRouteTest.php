@@ -41,7 +41,7 @@ function siteFile(string $file, string $contents): void
 
 function siteCore(string $version): void
 {
-    siteFile('vendor/composer/installed.json', json_encode(['packages' => [['name' => 'melasistema/mela-cms', 'version' => $version]]]));
+    test()->installedPackage($version);
 }
 
 function siteLock(string $version): void
