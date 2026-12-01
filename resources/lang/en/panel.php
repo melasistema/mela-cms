@@ -52,6 +52,20 @@ return [
         'role' => 'Role',
     ],
 
+    'password_reset' => [
+        'sent' => 'Check your email',
+        'sent_help' => 'If an account with this address exists, a link to choose a new password is on its way. If it does not arrive, look in the spam folder or ask who manages the site.',
+        'no_mail' => 'The site cannot send email yet',
+        'no_mail_help' => 'Ask who manages the site for a new password.',
+        'changed' => 'The password was changed. You can log in with the new one.',
+        'link_invalid' => 'This link is no longer valid. Request a new one.',
+        'mail_subject' => 'Choose a new password for :site',
+        'mail_text' => 'Someone asked for a new password for your account on :site. Open this link to choose it:',
+        'mail_action' => 'Choose a new password',
+        'mail_expires' => 'The link can be used once, within :minutes minutes.',
+        'mail_ignore' => 'If it was not you, ignore this email: your password does not change.',
+    ],
+
     'roles' => [
         'super-admin' => 'Super admin',
         'admin' => 'Admin',

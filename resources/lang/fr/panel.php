@@ -52,6 +52,20 @@ return [
         'role' => 'Rôle',
     ],
 
+    'password_reset' => [
+        'sent' => 'Consultez vos e-mails',
+        'sent_help' => 'Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d\'être envoyé. S\'il n\'arrive pas, regardez dans les indésirables ou adressez-vous à la personne qui gère le site.',
+        'no_mail' => 'Le site ne peut pas encore envoyer d\'e-mails',
+        'no_mail_help' => 'Demandez un nouveau mot de passe à la personne qui gère le site.',
+        'changed' => 'Le mot de passe a été modifié. Vous pouvez vous connecter avec le nouveau.',
+        'link_invalid' => 'Ce lien n\'est plus valable. Demandez-en un nouveau.',
+        'mail_subject' => 'Choisissez un nouveau mot de passe pour :site',
+        'mail_text' => 'Un nouveau mot de passe a été demandé pour votre compte sur :site. Ouvrez ce lien pour le choisir :',
+        'mail_action' => 'Choisir un nouveau mot de passe',
+        'mail_expires' => 'Le lien peut être utilisé une seule fois, dans les :minutes minutes.',
+        'mail_ignore' => 'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet e-mail : votre mot de passe ne change pas.',
+    ],
+
     'roles' => [
         'super-admin' => 'Super administrateur',
         'admin' => 'Administrateur',

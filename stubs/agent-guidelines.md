@@ -66,6 +66,7 @@ An entity is content of this site that is not a page: a service, a post, a proje
 - Every role, editors included, may create, publish and delete content; admins also manage users, languages and settings. A site resource needs no policy for that. Write a policy and register it with `Gate::policy()` only to restrict a model.
 - The user model uses `Melasistema\MelaCms\Concerns\HasCmsAccess`; check roles with `$user->hasRole(...)`.
 - The core provides the profile page (`/admin/profile`), where each user edits their own name, email and password. To add fields, extend `Melasistema\MelaCms\Filament\Pages\EditProfile`, override `form()`, and set the class as `profile_page` in `config/mela-cms.php`.
+- The core provides the password reset of the panel ("Forgot password?" on the login page); do not build another one. It sends during the request, so it needs no queue worker. On the server `.env` needs `APP_URL` and a real mailer (`MAIL_*`).
 - The core provides the Users screen (`/admin/users`); do not build another one. To add user fields, extend `Melasistema\MelaCms\Filament\Resources\Users\UserResource`, override `formComponents()` or `tableColumns()`, and set the class as `resources.users` in `config/mela-cms.php`. To change who may manage users, register a policy for the user model with `Gate::policy()` in `AppServiceProvider`.
 
 ### Commands

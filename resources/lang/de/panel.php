@@ -52,6 +52,20 @@ return [
         'role' => 'Rolle',
     ],
 
+    'password_reset' => [
+        'sent' => 'E-Mails prüfen',
+        'sent_help' => 'Wenn es ein Konto mit dieser Adresse gibt, ist ein Link zur Wahl eines neuen Passworts unterwegs. Falls er nicht ankommt, im Spam-Ordner nachsehen oder bei der Verwaltung der Website nachfragen.',
+        'no_mail' => 'Die Website kann noch keine E-Mails senden',
+        'no_mail_help' => 'Bitte bei der Verwaltung der Website ein neues Passwort anfordern.',
+        'changed' => 'Das Passwort wurde geändert. Die Anmeldung ist jetzt mit dem neuen möglich.',
+        'link_invalid' => 'Dieser Link ist nicht mehr gültig. Bitte einen neuen anfordern.',
+        'mail_subject' => 'Neues Passwort für :site wählen',
+        'mail_text' => 'Für Ihr Konto bei :site wurde ein neues Passwort angefordert. Öffnen Sie diesen Link, um es zu wählen:',
+        'mail_action' => 'Neues Passwort wählen',
+        'mail_expires' => 'Der Link kann einmal verwendet werden, innerhalb von :minutes Minuten.',
+        'mail_ignore' => 'Wenn Sie das nicht waren, ignorieren Sie diese E-Mail: Ihr Passwort bleibt unverändert.',
+    ],
+
     'roles' => [
         'super-admin' => 'Super-Administrator',
         'admin' => 'Administrator',
