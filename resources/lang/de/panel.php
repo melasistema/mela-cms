@@ -113,6 +113,8 @@ return [
         'home_page_help' => 'Die Seite im Stammverzeichnis der Website.',
         'home_route' => 'Die Website hat eine eigene Route für /',
         'home_route_help' => 'Die hier gewählte Seite erscheint daher nicht im Stammverzeichnis der Website. Damit sie erscheint, muss ein Entwickler die Route / aus routes/web.php entfernen.',
+        'timezone' => 'Zeitzone',
+        'timezone_help' => 'Datum und Uhrzeit in diesem Panel, etwa das Veröffentlichungsdatum einer Seite, gelten in dieser Zeitzone.',
         'image' => 'Bild zum Teilen',
         'image_help' => 'Erscheint, wenn eine Seite ohne eigenes Bild in einem sozialen Netzwerk geteilt wird.',
         'title_format' => 'Titelformat',

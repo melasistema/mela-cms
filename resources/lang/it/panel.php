@@ -113,6 +113,8 @@ return [
         'home_page_help' => 'La pagina mostrata alla radice del sito.',
         'home_route' => 'Il sito ha una propria route per /',
         'home_route_help' => 'La pagina scelta qui quindi non è mostrata alla radice del sito. Per mostrarla, uno sviluppatore toglie la route / da routes/web.php.',
+        'timezone' => 'Fuso orario',
+        'timezone_help' => 'Le date e gli orari di questo pannello, come la data di pubblicazione di una pagina, sono scritti in questo fuso orario.',
         'image' => 'Immagine per la condivisione',
         'image_help' => 'Mostrata quando una pagina senza una propria immagine viene condivisa su un social network.',
         'title_format' => 'Formato del titolo',

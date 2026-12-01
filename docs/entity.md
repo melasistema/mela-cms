@@ -36,6 +36,8 @@ Each answer adds columns to the migration and a part of the core to the model an
 
 Two column names are read by the core without any code: `excerpt` becomes the description for search engines when the editor wrote none, and `cover_id` becomes the image shown when the address is shared.
 
+A date with a time is written and shown in the timezone of the site by the panel, and stored in the one of the app: do not call `->timezone()`, change `app.timezone` or convert before saving. In a view print it with `\Melasistema\MelaCms\Timezone::local($service->published_at)?->isoFormat('LL')`, in the timezone of the site and the language of the request; compare the stored dates as they are. Show it in a table with `dateTime()`: Filament's `date()` does not convert, which is right for a `date` column only. A day without a time is a `date` column with `DatePicker`, an hour without a day a `time` column with `TimePicker`: neither is converted, so print them as they are.
+
 There is no table for SEO, for translations, for slugs or for images. Do not create one.
 
 ## Worked example: services

@@ -56,6 +56,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Site Timezone
+    |--------------------------------------------------------------------------
+    |
+    | The timezone editors write dates in, such as 'Europe/Rome'. null uses
+    | the app timezone, in which dates are stored. Leave that one as it is:
+    | changing it moves every date already saved. Also a starting value: the
+    | Settings page overrides it.
+    |
+    */
+
+    'timezone' => null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Admin Panel Path
     |--------------------------------------------------------------------------
     */

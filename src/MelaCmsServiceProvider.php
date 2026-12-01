@@ -2,6 +2,9 @@
 
 namespace Melasistema\MelaCms;
 
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Support\Facades\FilamentTimezone;
+use Filament\Support\TimezoneManager;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -71,6 +74,17 @@ class MelaCmsServiceProvider extends ServiceProvider
         Blade::directive('hreflang', fn () => '<?php echo app(\\'.Languages::class.'::class)->hreflang(); ?>');
         Blade::directive('seo', fn () => '<?php echo app(\\'.Seo::class.'::class)->render()."\n"; ?>');
         Blade::directive('richtext', fn (string $expression) => '<?php echo \\'.RichContent::class."::html({$expression}); ?>");
+
+        // The panel shows and reads dates in the timezone of the site. A site
+        // that calls FilamentTimezone::set() itself replaces this.
+        $this->callAfterResolving(TimezoneManager::class, fn (TimezoneManager $manager) => $manager->set(fn (): string => Timezone::name()));
+
+        // A time without a date, such as an opening hour, is the same in every
+        // timezone. Filament converts it, and by another hour in summer. Not
+        // where the site chose the timezone itself: what it saved is converted.
+        DateTimePicker::configureUsing(fn (DateTimePicker $field) => $field->timezone(
+            fn (): ?string => ! $field->hasDate() && FilamentTimezone::get() === Timezone::name() ? config('app.timezone') : null,
+        ));
 
         // Rows saved before RichText saved an empty text as empty, and plain
         // rich editors of a site: the model is read as if it had no text in

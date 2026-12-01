@@ -113,6 +113,8 @@ return [
         'home_page_help' => 'La página que se muestra en la raíz del sitio.',
         'home_route' => 'El sitio tiene su propia ruta para /',
         'home_route_help' => 'Por eso la página elegida aquí no se muestra en la raíz del sitio. Para mostrarla, un desarrollador quita la ruta / de routes/web.php.',
+        'timezone' => 'Zona horaria',
+        'timezone_help' => 'Las fechas y las horas de este panel, como la fecha de publicación de una página, se escriben en esta zona horaria.',
         'image' => 'Imagen para compartir',
         'image_help' => 'Se muestra cuando una página sin imagen propia se comparte en una red social.',
         'title_format' => 'Formato del título',

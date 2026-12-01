@@ -31,6 +31,7 @@ use Melasistema\MelaCms\Models\Page;
 use Melasistema\MelaCms\Seo;
 use Melasistema\MelaCms\Settings;
 use Melasistema\MelaCms\SiteRoutes;
+use Melasistema\MelaCms\Timezone;
 use RuntimeException;
 
 /**
@@ -107,6 +108,19 @@ class ManageSettings extends SettingsPage
                         ->description(Labels::get('settings.home_route_help'))
                         ->warning()
                         ->visible(fn (): bool => static::servesPages() && SiteRoutes::answer('/')),
+                    Select::make('timezone')
+                        ->label(Labels::get('settings.timezone'))
+                        ->helperText(Labels::get('settings.timezone_help'))
+                        ->placeholder(fn (): string => Timezone::default())
+                        ->options(fn (): array => Timezone::available())
+                        ->searchable()
+                        // One that does not exist would fail the validation of
+                        // the whole form.
+                        ->afterStateHydrated(function (Select $component, mixed $state): void {
+                            if ($state !== Timezone::chosen()) {
+                                $component->state(null);
+                            }
+                        }),
                     MediaPicker::make('share_image')
                         ->label(Labels::get('settings.image'))
                         ->helperText(Labels::get('settings.image_help'))
