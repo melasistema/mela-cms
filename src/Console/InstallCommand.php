@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Process;
 use Melasistema\MelaCms\Concerns\HasCmsAccess;
+use Melasistema\MelaCms\Console\Concerns\ChecksImages;
 use Melasistema\MelaCms\Console\Concerns\ReviewsTemplates;
 use Melasistema\MelaCms\Install\AgentGuide;
 use Melasistema\MelaCms\Install\ComposerScripts;
@@ -22,7 +23,7 @@ use Spatie\Permission\PermissionServiceProvider;
 
 class InstallCommand extends Command
 {
-    use ReviewsTemplates;
+    use ChecksImages, ReviewsTemplates;
 
     protected $signature = 'mela:install
         {--name= : Name of the super-admin}
@@ -75,6 +76,8 @@ class InstallCommand extends Command
         if (! $storageLink->ensure()) {
             $this->components->warn('Could not link public/storage. Run `php artisan storage:link`, or uploaded files will not show.');
         }
+
+        $this->warnAboutImages();
 
         match ($welcomeRoute->remove()) {
             WelcomeRoute::REMOVED => $this->components->twoColumnDetail('routes/web.php', 'Welcome route removed, / shows the home page'),
