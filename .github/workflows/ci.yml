@@ -73,6 +73,10 @@ jobs:
       - name: Check PHP formatting (Pint)
         run: composer lint
 
+      # Larastan, at the level and with the exceptions of phpstan.neon.dist.
+      - name: Static analysis (Larastan)
+        run: composer analyse
+
   test:
     name: Test (PHP ${{ matrix.php }}, ${{ matrix.database }}, ${{ matrix.dependencies }})
     runs-on: ubuntu-latest

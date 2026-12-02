@@ -97,7 +97,7 @@ class MediaPicker extends Select
         }
 
         $saved = Arr::wrap($state);
-        $existing = Media::query()->findMany($saved, ['id'])->modelKeys();
+        $existing = Media::query()->whereKey($saved)->pluck('id')->all();
         $kept = array_values(array_filter($saved, fn (mixed $id): bool => in_array($id, $existing)));
 
         if (count($kept) !== count($saved)) {

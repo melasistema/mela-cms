@@ -19,7 +19,7 @@ final class SiteRoutes
     {
         $request = Request::create(request()->getSchemeAndHttpHost().'/'.ltrim($path, '/'));
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             if (! $route->isFallback && $route->matches($request, includingMethod: false)) {
                 return true;
             }

@@ -20,6 +20,8 @@ trait HasSlug
     /**
      * The record at this slug in the language of the request, or in the
      * given language.
+     *
+     * @param  Builder<static>  $query
      */
     public function scopeWhereSlug(Builder $query, string $slug, ?string $locale = null): void
     {

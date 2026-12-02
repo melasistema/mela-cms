@@ -15,6 +15,8 @@ use Spatie\Translatable\HasTranslations;
  * record of the site: a model points to it with a foreign key, or with a list
  * of ids for a gallery.
  *
+ * @phpstan-consistent-constructor
+ *
  * @property string $disk
  * @property string $path
  * @property string $name
@@ -91,7 +93,7 @@ class Media extends Model
      */
     public static function inOrder(?array $ids): Collection
     {
-        $media = static::query()->findMany($ids ?? [])->keyBy(fn (Media $media) => $media->getKey());
+        $media = static::query()->findMany($ids ?? [])->keyBy(fn (Media $media): int|string => $media->getKey());
 
         return new Collection(array_values(array_filter(array_map(
             fn (int|string $id) => $media->get($id),

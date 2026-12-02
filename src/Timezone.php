@@ -26,7 +26,7 @@ class Timezone
      */
     public static function default(): string
     {
-        return static::valid(config('mela-cms.timezone')) ?? config('app.timezone');
+        return self::valid(config('mela-cms.timezone')) ?? config('app.timezone');
     }
 
     /**
@@ -34,7 +34,7 @@ class Timezone
      */
     public static function chosen(): ?string
     {
-        return static::valid(app(Settings::class)->get('site.timezone'));
+        return self::valid(app(Settings::class)->get('site.timezone'));
     }
 
     /**

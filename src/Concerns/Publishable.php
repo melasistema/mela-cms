@@ -20,6 +20,8 @@ trait Publishable
 
     /**
      * Only what visitors of the site may see.
+     *
+     * @param  Builder<static>  $query
      */
     public function scopePublished(Builder $query): void
     {

@@ -10,6 +10,7 @@ use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Auth\Events\PasswordResetLinkSent;
+use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Mail;
@@ -95,7 +96,7 @@ class RequestPasswordReset extends BaseRequestPasswordReset
 
             // The link did not leave: the next request must not be refused as
             // too early.
-            if ($account !== null) {
+            if ($account !== null && $broker instanceof PasswordBroker) {
                 rescue(fn () => $broker->deleteToken($account));
             }
         }
