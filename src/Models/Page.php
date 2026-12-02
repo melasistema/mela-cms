@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\View\FileViewFinder;
 use Melasistema\MelaCms\Concerns\HasSeo;
 use Melasistema\MelaCms\Concerns\HasSlug;
 use Melasistema\MelaCms\Concerns\Publishable;
@@ -176,7 +177,9 @@ class Page extends Model
     {
         $templates = ['default' => Labels::get('pages.template_default')];
 
-        foreach (app('view')->getFinder()->getPaths() as $path) {
+        $finder = app('view')->getFinder();
+
+        foreach ($finder instanceof FileViewFinder ? $finder->getPaths() : [] as $path) {
             foreach (glob($path.'/pages/*.blade.php') ?: [] as $file) {
                 $name = basename($file, '.blade.php');
 

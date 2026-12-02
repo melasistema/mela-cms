@@ -39,7 +39,7 @@ class FormValues
      */
     public static function merge(array $saved, array $new, array $fields = []): array
     {
-        $merged = static::mergeKeys($saved, $new);
+        $merged = self::mergeKeys($saved, $new);
 
         foreach ($fields as $path) {
             if (Arr::has($new, $path)) {
@@ -64,7 +64,7 @@ class FormValues
 
         foreach ($new as $key => $value) {
             $saved[$key] = is_array($value) && is_array($saved[$key] ?? null)
-                ? static::mergeKeys($saved[$key], $value)
+                ? self::mergeKeys($saved[$key], $value)
                 : $value;
         }
 

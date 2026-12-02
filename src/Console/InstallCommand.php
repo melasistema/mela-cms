@@ -85,7 +85,7 @@ class InstallCommand extends Command
             default => null,
         };
 
-        $this->reviewTemplates($stubs, createMissing: true);
+        $this->reviewTemplates($stubs, createMissing: true, force: (bool) $this->option('force'));
 
         foreach ($agentGuide->sync() as $file => $result) {
             $this->components->twoColumnDetail($file, "MelaCMS section {$result}");

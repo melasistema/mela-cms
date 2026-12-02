@@ -1,0 +1,48 @@
+# Static analysis of the core (composer analyse), run by the Lint job of CI.
+#
+# What is ignored below is code written for classes of the client site, which
+# do not exist here: the user model and the site entities are read from the
+# config, and the core's traits are for the site's models. Each entry names
+# the methods and the files, so a new error of the same kind still fails.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - src/
+    ignoreErrors:
+        # The user model is the site's, with the roles of HasCmsAccess
+        # (Spatie's HasRoles).
+        -
+            identifier: method.notFound
+            message: '#::(hasRole|hasAnyRole|syncRoles|getRoleNames)\(\)#'
+            paths:
+                - src/Policies/*
+                - src/Filament/Pages/SettingsPage.php
+                - src/Filament/Resources/Users/UserResource.php
+        # For the site's user model, which this repository does not have.
+        -
+            identifier: trait.unused
+            path: src/Concerns/HasCmsAccess.php
+        # A site entity listed in the config, called after method_exists() or
+        # for what every listed entity has: url(), timestamps, translations.
+        -
+            identifier: method.notFound
+            message: '#::(published|url|getTranslations|seoDescription|seoImageId|seoNoindex)\(\)#'
+            paths:
+                - src/Http/Controllers/SitemapController.php
+                - src/Languages.php
+                - src/MelaCmsServiceProvider.php
+                - src/Seo.php
+        -
+            identifier: property.notFound
+            message: '#::\$updated_at#'
+            path: src/Http/Controllers/SitemapController.php
+        # Always true for Page, not for a site entity without translations.
+        -
+            identifier: function.alreadyNarrowedType
+            message: '#isTranslatableAttri#'
+            paths:
+                - src/Concerns/HasSeo.php
+                - src/Concerns/HasSlug.php

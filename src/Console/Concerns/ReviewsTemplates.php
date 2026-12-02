@@ -26,9 +26,8 @@ trait ReviewsTemplates
     /**
      * @return list<string> the files still waiting for a choice, because the command ran without interaction
      */
-    private function reviewTemplates(StubPublisher $stubs, bool $createMissing = false): array
+    private function reviewTemplates(StubPublisher $stubs, bool $createMissing = false, bool $force = false): array
     {
-        $force = $this->hasOption('force') && $this->option('force');
         $waiting = [];
 
         $stubs->track();
