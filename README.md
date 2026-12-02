@@ -99,62 +99,9 @@ It requires the newest release, applies it, and prints the commands that test, c
 
 ## Contributing
 
-Changes are welcome as pull requests to `master`.
+Changes are welcome as pull requests to `master`: one feature or fix each, with a conventional-commit title and a test. Setup, the checks a pull request must pass, how releases are made and the rules of the codebase are in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
-```bash
-git clone https://github.com/melasistema/mela-cms && cd mela-cms
-composer install
-```
-
-| Task | Command |
-| :--- | :--- |
-| Run the tests | `composer test` |
-| Check formatting (what CI runs) | `composer lint` |
-| Fix formatting | `composer format` |
-
-The tests run inside a throwaway Laravel app provided by [Orchestra Testbench](https://packages.tools/testbench), on in-memory SQLite. No `.env` or database server is needed.
-
-### Trying a change in a real app
-
-The package has no `artisan` and no pages of its own. To click through the admin while you work, require your clone into a throwaway Laravel app next to it, through a Composer path repository:
-
-```bash
-cd .. && laravel new mela-cms-sandbox && cd mela-cms-sandbox
-composer config repositories.mela-cms path ../mela-cms
-composer require melasistema/mela-cms:@dev
-php artisan mela:install
-npm install
-composer run dev
-```
-
-Composer symlinks `vendor/melasistema/mela-cms` to the clone, so an edit in the package is live in the app at `http://localhost:8000/admin`. The sandbox is disposable: delete it and create it again whenever you want a clean install. A path repository is for development only and never belongs in a real site.
-
-### How a change gets in
-
-`master` is protected, for maintainers too: it changes only through a pull request whose checks pass. There is no `development` branch.
-
-1. Fork the repository and create a branch from `master`, named after the work: `feat/media-library`, `fix/login-redirect`.
-2. Open a pull request to `master`. Every push runs the formatting check, the tests (SQLite and MySQL, PHP 8.4 and 8.5, highest and lowest dependencies) and a check on the pull request title. All of them must pass before it can be merged.
-3. Give the pull request a conventional-commit title, such as `feat: add the media library`. Pull requests are squash-merged, so the title becomes the commit on `master` and the line in the changelog. The commits inside the branch can be named freely.
-4. Keep one feature or one fix per pull request, so each gets its own line in the changelog.
-5. Add a test for new behaviour, and update the documentation when behaviour a site developer relies on changes.
-
-The title type decides what is released:
-
-| Title | Effect |
-| :--- | :--- |
-| `feat: ...` | New minor version, listed in the changelog |
-| `fix: ...` | New patch version, listed in the changelog |
-| `feat!: ...`, `fix!: ...` | Breaking change |
-| `docs:`, `test:`, `refactor:`, `ci:`, `chore:` | No release |
-
-A change to a template copied into sites (`stubs/`) is a `feat` or a `fix`, even for a workflow file: sites receive it only through a release.
-
-### How releases are made
-
-Nobody tags a release by hand. After each merge to `master`, release-please opens or updates a single release PR that collects the `feat` and `fix` changes since the last version and proposes the next one. Merging that PR creates the `vX.Y.Z` tag and the GitHub Release.
-
-Versions follow [semantic versioning](https://semver.org). While the package is below `1.0`, a breaking change raises the minor version.
+To report a vulnerability, do not open an issue: see [SECURITY.md](.github/SECURITY.md).
 
 ## License
 
