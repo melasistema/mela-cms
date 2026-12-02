@@ -1,4 +1,5 @@
-# Continuous integration for the MelaCMS core package: lint -> test.
+# Continuous integration for the MelaCMS core package: lint, test, and a smoke
+# job in a fresh Laravel site.
 #
 # Runs on every pull request to master, including ones from forks, and once a
 # week. Not on a pull request that changes only what release-please writes: the
@@ -133,3 +134,69 @@ jobs:
 
       - name: Tests
         run: composer test
+
+  # What the tests cannot see from inside Testbench: the core in a real, fresh
+  # Laravel app, installed the way a site installs it, then the entity of
+  # docs/entity.md added the way an agent following it would, and the checks
+  # the site's own CI and deploy run on top.
+  smoke:
+    name: Smoke (fresh Laravel site)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: core
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          extensions: mbstring, xml, ctype, intl, pdo_sqlite, bcmath
+          coverage: none
+
+      # The client project contract: a fresh Laravel 13 app, on SQLite.
+      - name: Create a Laravel app
+        run: composer create-project laravel/laravel:^13.0 site --no-interaction --prefer-dist --no-progress
+
+      - name: Require the core from this checkout
+        working-directory: site
+        run: |
+          composer config repositories.mela-cms '{"type": "path", "url": "../core"}'
+          composer require melasistema/mela-cms:@dev --no-interaction --no-progress
+
+      - name: mela:install
+        working-directory: site
+        run: php artisan mela:install --no-interaction --name=Admin --email=admin@example.com --password=password --locales=en,it
+
+      # What the install writes into the site (the user model, routes/web.php)
+      # must pass the site's own CI as it is.
+      - name: The installed site passes Pint
+        working-directory: site
+        run: vendor/bin/pint --test
+
+      - name: The installed site passes mela:update --check
+        working-directory: site
+        run: php artisan mela:update --check
+
+      - name: Add the entity of docs/entity.md
+        working-directory: site
+        run: php ../core/.github/scripts/apply-entity-guide.php ../core/docs/entity.md .
+
+      # The steps "Before finishing" of the guide.
+      - name: Migrate, format and test, as the guide says
+        working-directory: site
+        run: |
+          php artisan migrate --no-interaction
+          vendor/bin/pint
+          php artisan test
+
+      # The caches the deploy builds on the server: a route closure or a
+      # duplicate route name fails here before it fails a deploy.
+      - name: Build the caches of the deploy
+        working-directory: site
+        run: |
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
+          php artisan event:cache
