@@ -6,6 +6,7 @@ This site is built on [MelaCMS](https://github.com/melasistema/mela-cms). This s
 
 - **MelaCMS core** lives in `vendor/melasistema/mela-cms`. Never edit it. It provides the admin panel, roles (`super-admin`, `admin`, `editor`), the `mela:install`, `mela:update` and `mela:super-admin` commands, and core migrations.
 - **Facts about this site:** `php artisan mela:inspect` prints its languages, the page templates and their views, the fields of the page form and of the Settings page, its models (columns, traits, admin screen, policy), its routes, the core screens it replaced, the media sizes and the guides of the core, each with the file it lives in. Run it before reading files in `vendor/`. `mela:inspect models routes` prints only those sections; `--json` prints JSON.
+- **Is the site right:** `php artisan mela:check` lists what is wrong, one finding per line, each with its place and the section of a guide that fixes it. Errors are in the structure (an entity left out of the sitemap or without a test, an edit page without `KeepsHiddenValues`, a layout without `@seo` or `@hreflang`, a template without a view, a route that hides a page) and make it fail; warnings are in the content (a missing translation or alt text, a dead link, a file that is gone, no home page). Run it before calling a change finished; `--json` prints JSON.
 - **This repo** holds everything specific to the site: models, migrations, Filament resources, Blade views, routes, the theme.
 - `mela-cms.json` records which version of each core template (the files in `.github/`) the site took or kept. `mela:install` and `mela:update` write it; commit it and do not edit it by hand.
 
@@ -80,6 +81,7 @@ An entity is content of this site that is not a page: a service, a post, a proje
 | Format PHP | `vendor/bin/pint` |
 | Check formatting (what CI runs) | `vendor/bin/pint --test` |
 | What this site is made of | `php artisan mela:inspect` |
+| What is wrong with this site | `php artisan mela:check` |
 | Update the CMS core (Composer included; asks about workflow templates the core changed, so run it in a terminal) | `php artisan mela:update` |
 
 ### Git, releases and deploys
@@ -95,4 +97,5 @@ An entity is content of this site that is not a page: a service, a post, a proje
 
 1. `vendor/bin/pint`
 2. `php artisan test`
-3. New behaviour has a test.
+3. `php artisan mela:check`: no errors.
+4. New behaviour has a test.

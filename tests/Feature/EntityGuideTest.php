@@ -3,6 +3,7 @@
 namespace Melasistema\MelaCms\Tests\Feature;
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
@@ -242,6 +243,29 @@ class EntityGuideTest extends TestCase
         $this->assertSame(0, $exitCode, implode("\n", $output));
     }
 
+    public function test_the_site_of_the_guide_passes_mela_check(): void
+    {
+        $this->service();
+
+        $this->assertSame([], $this->checkFindings('error'));
+    }
+
+    public function test_mela_check_finds_a_step_of_the_guide_left_out(): void
+    {
+        $this->service();
+        config()->set('mela-cms.sitemap', [Page::class, 'services']);
+        (new Filesystem)->delete($this->projectFile('tests/Feature/ServiceTest.php'));
+
+        $errors = collect($this->checkFindings('error'))->keyBy('code');
+
+        $this->assertEqualsCanonicalizing(['entity.sitemap', 'entity.test'], $errors->keys()->all());
+        // A class is declared once per process: by the project of the first test that loads it.
+        $this->assertStringEndsWith('app/Models/Service.php', $errors['entity.sitemap']['place']);
+        $this->assertSame('vendor/melasistema/mela-cms/docs/entity.md#7-sitemap', $errors['entity.sitemap']['recipe']);
+        $this->assertStringEndsWith('app/Models/Service.php', $errors['entity.test']['place']);
+        $this->assertSame('vendor/melasistema/mela-cms/docs/entity.md#8-test', $errors['entity.test']['recipe']);
+    }
+
     public function test_the_guides_name_only_what_the_core_has(): void
     {
         foreach ([self::GUIDE, self::GUIDELINES] as $guide) {
@@ -266,6 +290,20 @@ class EntityGuideTest extends TestCase
 
         // The guide is part of what Composer downloads into a site.
         $this->assertStringNotContainsString('/docs', file_get_contents(__DIR__.'/../../.gitattributes'));
+    }
+
+    /**
+     * What mela:check finds at this level.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function checkFindings(string $level): array
+    {
+        Artisan::call('mela:check', ['--json' => true]);
+
+        $findings = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+
+        return array_values(array_filter($findings, fn (array $finding): bool => $finding['level'] === $level));
     }
 
     /**
