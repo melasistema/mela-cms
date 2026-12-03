@@ -526,10 +526,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Melasistema\MelaCms\Languages;
+use Melasistema\MelaCms\Testing\InteractsWithPages;
 use Tests\TestCase;
 
 class ServiceTest extends TestCase
 {
+    use InteractsWithPages;
     use RefreshDatabase;
 
     private string $locale;
@@ -545,30 +547,29 @@ class ServiceTest extends TestCase
 
     public function test_a_published_service_is_shown_at_its_address(): void
     {
-        Service::create([
+        $service = Service::create([
             'title' => [$this->locale => 'Web design'],
             'slug' => [$this->locale => 'web-design'],
             'excerpt' => [$this->locale => 'Sites that load fast.'],
             'published_at' => now(),
         ]);
 
-        $this->get('/services')->assertOk()->assertSee('Web design');
+        $this->assertPageWorks('/services')[$this->locale]->assertSee('Web design');
 
-        $this->get('/services/web-design')
-            ->assertOk()
+        $this->assertPageWorks($service)[$this->locale]
             ->assertSee('Web design')
             ->assertSee('<meta name="description" content="Sites that load fast.">', false);
     }
 
     public function test_a_draft_is_not_shown(): void
     {
-        Service::create([
+        $draft = Service::create([
             'title' => [$this->locale => 'Coming soon'],
             'slug' => [$this->locale => 'coming-soon'],
         ]);
 
         $this->get('/services')->assertOk()->assertDontSee('Coming soon');
-        $this->get('/services/coming-soon')->assertNotFound();
+        $this->assertPageNotFound($draft);
     }
 
     public function test_an_editor_creates_a_service(): void
@@ -589,7 +590,7 @@ class ServiceTest extends TestCase
 }
 ```
 
-In a test a translated address is requested as `$this->get('/it/servizi/...')`, with the language prefix in the path.
+`assertPageWorks()` requests the page in every site language: each answers, with one `<title>`, the language in `<html lang>`, its canonical address, the hreflang tags of the languages the record is written in, and an `alt` on every image. It gives the responses by language, for what the page shows. `assertPageNotFound()` expects no page in any language. To request one address yourself, write the language prefix in the path: `$this->get('/it/servizi/...')`.
 
 ## Variants
 

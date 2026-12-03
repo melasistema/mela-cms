@@ -25,6 +25,10 @@ parameters:
         -
             identifier: trait.unused
             path: src/Concerns/HasCmsAccess.php
+        # For the site's tests; PageAssertionsTest uses it.
+        -
+            identifier: trait.unused
+            path: src/Testing/InteractsWithPages.php
         # A site entity listed in the config, called after method_exists() or
         # for what every listed entity has: url(), timestamps, translations.
         -
