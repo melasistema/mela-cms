@@ -2,11 +2,21 @@
 
 This site is built on [MelaCMS](https://github.com/melasistema/mela-cms). This section is maintained by the CMS: `php artisan mela:update` rewrites it, so keep the project's own notes outside the `mela-cms-guidelines` tags.
 
+### How to work
+
+Every change goes round the same loop. Do not skip a step: each one replaces a guess.
+
+1. **Inspect.** Run `php artisan mela:inspect` before reading files of this site or of `vendor/`: it tells what the site is made of and where each thing lives.
+2. **Follow the recipe.** `php artisan mela:inspect guides` lists the guides of the core. When the change is one of them (an entity: `vendor/melasistema/mela-cms/docs/entity.md`), read it first and follow it; do not invent another way.
+3. **Build** the whole slice the recipe lists, a test included.
+4. **Check.** Prove each public page you added or changed with `assertPageWorks()` (see "Adding an entity"). Then `vendor/bin/pint`, `php artisan test`, and `php artisan mela:check` with no errors. New behaviour has a test.
+5. **Look.** Request each page you changed in each language, and open it in a browser when you have one, as a visitor and in the panel at `/admin`. A test proves what it checks; looking finds what nobody wrote a test for.
+
 ### What is where
 
 - **MelaCMS core** lives in `vendor/melasistema/mela-cms`. Never edit it. It provides the admin panel, roles (`super-admin`, `admin`, `editor`), the `mela:install`, `mela:update` and `mela:super-admin` commands, and core migrations.
-- **Facts about this site:** `php artisan mela:inspect` prints its languages, the page templates and their views, the fields of the page form and of the Settings page, its models (columns, traits, admin screen, policy), its routes, the core screens it replaced, the media sizes and the guides of the core, each with the file it lives in. Run it before reading files in `vendor/`. `mela:inspect models routes` prints only those sections; `--json` prints JSON.
-- **Is the site right:** `php artisan mela:check` lists what is wrong, one finding per line, each with its place and the section of a guide that fixes it. Errors are in the structure (an entity left out of the sitemap or without a test, an edit page without `KeepsHiddenValues`, a layout without `@seo` or `@hreflang`, a template without a view, a route that hides a page) and make it fail; warnings are in the content (a missing translation or alt text, a dead link, a file that is gone, no home page). Run it before calling a change finished; `--json` prints JSON.
+- **Facts about this site:** `php artisan mela:inspect` prints its languages, the page templates and their views, the fields of the page form and of the Settings page, its models (columns, traits, admin screen, policy), its routes, the core screens it replaced, the media sizes and the guides of the core, each with the file it lives in. `mela:inspect models routes` prints only those sections; `--json` prints JSON.
+- **Is the site right:** `php artisan mela:check` lists what is wrong, one finding per line, each with its place and the section of a guide that fixes it. Errors are in the structure (an entity left out of the sitemap or without a test, an edit page without `KeepsHiddenValues`, a layout without `@seo` or `@hreflang`, a template without a view, a route that hides a page) and make it fail; warnings are in the content (a missing translation or alt text, a dead link, a file that is gone, no home page). `--json` prints JSON.
 - **This repo** holds everything specific to the site: models, migrations, Filament resources, Blade views, routes, the theme.
 - `mela-cms.json` records which version of each core template (the files in `.github/`) the site took or kept. `mela:install` and `mela:update` write it; commit it and do not edit it by hand.
 
@@ -92,10 +102,3 @@ An entity is content of this site that is not a page: a service, a post, a proje
 - A push to `master` with a `feat` or `fix` **goes live**: it runs CI, writes the changelog, tags the release, deploys it and brings `development` up to date (`.github/workflows/release.yml`, `deploy.yml`). A site that kept an older `release.yml`, or whose `master` refuses the workflow's push, has a release PR to merge instead.
 - After a release, pull `development` before working on it.
 - Dependabot looks once a week and opens a PR on `development` when a new MelaCMS core version is released. It is a reminder: `php artisan mela:update` on `development` is the whole update, and prints the commands to commit and release it.
-
-### Before finishing a change
-
-1. `vendor/bin/pint`
-2. `php artisan test`
-3. `php artisan mela:check`: no errors.
-4. New behaviour has a test.
