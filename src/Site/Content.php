@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Melasistema\MelaCms\Filament\Forms\MediaPicker;
+use Melasistema\MelaCms\Languages;
 use Melasistema\MelaCms\Models\Page;
 use Throwable;
 
@@ -16,7 +17,7 @@ use Throwable;
  */
 class Content
 {
-    public function __construct(private Inspector $inspector) {}
+    public function __construct(private Inspector $inspector, private Languages $languages) {}
 
     /**
      * The models whose records are content: pages and the site's own, when
@@ -77,7 +78,13 @@ class Content
         $texts = [];
 
         foreach (self::translatable($record) as $attribute) {
-            foreach (self::translations($record, $attribute) as $locale => $value) {
+            // In the order of the site languages, whatever order the
+            // database keeps the keys of a JSON column in (MySQL sorts them).
+            $translations = self::translations($record, $attribute);
+            $order = array_flip($this->languages->all());
+            uksort($translations, fn ($a, $b): int => [$order[$a] ?? PHP_INT_MAX, (string) $a] <=> [$order[$b] ?? PHP_INT_MAX, (string) $b]);
+
+            foreach ($translations as $locale => $value) {
                 if (is_string($value)) {
                     $texts["{$attribute}.{$locale}"] = $value;
                 }

@@ -231,6 +231,18 @@ it('warns of a link inside the content that no page or route answers', function 
         ->and($dead[3]['message'])->toContain('/nowhere', 'fields.hero.link');
 });
 
+it('reports the texts of a record in the order of the site languages, on any database', function () {
+    checkedSite();
+    // MySQL gives back the keys of a JSON column sorted: en before it.
+    Page::create(['title' => ['en' => 'Services', 'it' => 'Servizi'], 'slug' => ['en' => 'services', 'it' => 'servizi'], 'body' => ['en' => '<a href="/en/gone">x</a>', 'it' => '<a href="/via">x</a>'], 'published_at' => now()]);
+
+    $dead = findings('content.dead-link');
+
+    expect($dead)->toHaveCount(2)
+        ->and($dead[0]['message'])->toContain('body.it')
+        ->and($dead[1]['message'])->toContain('body.en');
+});
+
 it('warns of a file that is chosen but gone', function () {
     $home = checkedSite();
     $kept = Media::fromFile(UploadedFile::fake()->image('kept.jpg')->store('media', 'public'));
