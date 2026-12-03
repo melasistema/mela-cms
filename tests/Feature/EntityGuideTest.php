@@ -10,6 +10,7 @@ use Livewire\Livewire;
 use Melasistema\MelaCms\Enums\Role;
 use Melasistema\MelaCms\Languages;
 use Melasistema\MelaCms\Models\Page;
+use Melasistema\MelaCms\Testing\InteractsWithPages;
 use Melasistema\MelaCms\Tests\Fixtures\User;
 use Melasistema\MelaCms\Tests\TestCase;
 
@@ -23,6 +24,8 @@ use Melasistema\MelaCms\Tests\TestCase;
  */
 class EntityGuideTest extends TestCase
 {
+    use InteractsWithPages;
+
     private const string GUIDE = __DIR__.'/../../docs/entity.md';
 
     private const string GUIDELINES = __DIR__.'/../../stubs/agent-guidelines.md';
@@ -133,6 +136,15 @@ class EntityGuideTest extends TestCase
 
         $this->get('/it/services/web-design')->assertNotFound();
         $this->get('/services/coming-soon')->assertNotFound();
+    }
+
+    public function test_the_pages_of_the_guide_pass_the_page_assertions_of_its_test(): void
+    {
+        // What the test of the guide asserts, here in two languages.
+        $this->assertPageWorks($this->service());
+        $this->assertPageWorks($this->service(['title' => ['en' => 'Hosting'], 'slug' => ['en' => 'hosting']]));
+        $this->assertPageWorks('/services')['it']->assertSee('Design web');
+        $this->assertPageNotFound($this->service(['slug' => ['en' => 'coming-soon'], 'published_at' => null]));
     }
 
     public function test_the_entity_of_the_guide_is_in_the_sitemap(): void
