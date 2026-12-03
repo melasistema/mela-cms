@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
+use Melasistema\MelaCms\Console\CheckCommand;
 use Melasistema\MelaCms\Console\InspectCommand;
 use Melasistema\MelaCms\Console\InstallCommand;
 use Melasistema\MelaCms\Console\RegenerateMediaCommand;
@@ -131,6 +132,7 @@ class MelaCmsServiceProvider extends ServiceProvider
                 SuperAdminCommand::class,
                 RegenerateMediaCommand::class,
                 InspectCommand::class,
+                CheckCommand::class,
             ]);
 
             $this->publishes([

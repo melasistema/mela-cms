@@ -129,12 +129,7 @@ class Inspector
             ],
             'published' => $this->hasTable(Page::class) ? Page::query()->published()->count() : null,
             'total' => $counts === null ? null : (int) array_sum($counts),
-            'form' => is_string($resource) ? $this->formFields(function () use ($resource): Schema {
-                // A form is built on its page; the create page has the fields a new page has.
-                $page = app($resource::getPages()['create']->getPage());
-
-                return $resource::form(Schema::make($page)->statePath('data')->model($resource::getModel()));
-            }) : null,
+            'form' => is_string($resource) ? $this->fieldPaths($this->resourceForm($resource)) : null,
         ];
     }
 
@@ -283,13 +278,7 @@ class Inspector
 
         return [
             'page' => $page,
-            'fields' => is_string($page) && method_exists($page, 'form')
-                ? array_map(fn (string $path): string => "site.{$path}", $this->formFields(function () use ($page): Schema {
-                    $livewire = app($page);
-
-                    return $livewire->form(Schema::make($livewire)->statePath('data'));
-                }))
-                : [],
+            'fields' => array_map(fn (string $path): string => "site.{$path}", $this->fieldPaths($this->settingsForm())),
             'saved' => $this->settings->get('site', []),
         ];
     }
@@ -313,16 +302,77 @@ class Inspector
     }
 
     /**
+     * The form of a panel resource as one of its pages builds it: the create
+     * page has the fields a new record has. Null when it cannot be built.
+     *
+     * @param  class-string<resource>  $resource
+     */
+    public function resourceForm(string $resource, string $page = 'create'): ?Schema
+    {
+        try {
+            $pages = $resource::getPages();
+
+            if (! isset($pages[$page])) {
+                return null;
+            }
+
+            return $resource::form(Schema::make(app($pages[$page]->getPage()))->statePath('data')->model($resource::getModel()));
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The form of the Settings page. Its data is saved under `site`.
+     */
+    public function settingsForm(): ?Schema
+    {
+        $page = config('mela-cms.pages.settings');
+
+        if (! is_string($page) || ! method_exists($page, 'form')) {
+            return null;
+        }
+
+        try {
+            $livewire = app($page);
+
+            return $livewire->form(Schema::make($livewire)->statePath('data'));
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The panel resources and the model of each, the site's and the core's:
+     * [resource => model].
+     *
+     * @return array<class-string<resource>, class-string<Model>>
+     */
+    public function resources(): array
+    {
+        $resources = [];
+
+        foreach ($this->filamentPanel()?->getResources() ?? [] as $resource) {
+            try {
+                $resources[$resource] = $resource::getModel();
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return $resources;
+    }
+
+    /**
      * The fields of a form, by where they are in its data, hidden ones too:
      * a field shown for one template only is listed.
      *
-     * @param  callable(): Schema  $form
      * @return list<string>
      */
-    private function formFields(callable $form): array
+    private function fieldPaths(?Schema $form): array
     {
         try {
-            return FormValues::paths($form());
+            return $form === null ? [] : FormValues::paths($form);
         } catch (Throwable) {
             return [];
         }
@@ -347,12 +397,8 @@ class Inspector
     {
         $resources = [];
 
-        foreach ($this->filamentPanel()?->getResources() ?? [] as $resource) {
-            try {
-                $resources[$resource::getModel()] ??= $resource;
-            } catch (Throwable) {
-                continue;
-            }
+        foreach ($this->resources() as $resource => $model) {
+            $resources[$model] ??= $resource;
         }
 
         return $resources;
@@ -411,7 +457,7 @@ class Inspector
         return array_values(array_map(fn (string $trait): string => class_basename($trait), $traits));
     }
 
-    private function hasTable(string $model): bool
+    public function hasTable(string $model): bool
     {
         try {
             /** @var Model $instance */
@@ -437,7 +483,7 @@ class Inspector
     /**
      * A path inside the project relative to it; one outside, as it is.
      */
-    private function place(?string $path): ?string
+    public function place(?string $path): ?string
     {
         if ($path === null || $path === '') {
             return null;
