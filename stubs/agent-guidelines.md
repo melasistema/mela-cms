@@ -5,6 +5,7 @@ This site is built on [MelaCMS](https://github.com/melasistema/mela-cms). This s
 ### What is where
 
 - **MelaCMS core** lives in `vendor/melasistema/mela-cms`. Never edit it. It provides the admin panel, roles (`super-admin`, `admin`, `editor`), the `mela:install`, `mela:update` and `mela:super-admin` commands, and core migrations.
+- **Facts about this site:** `php artisan mela:inspect` prints its languages, the page templates and their views, the fields of the page form and of the Settings page, its models (columns, traits, admin screen, policy), its routes, the core screens it replaced, the media sizes and the guides of the core, each with the file it lives in. Run it before reading files in `vendor/`. `mela:inspect models routes` prints only those sections; `--json` prints JSON.
 - **This repo** holds everything specific to the site: models, migrations, Filament resources, Blade views, routes, the theme.
 - `mela-cms.json` records which version of each core template (the files in `.github/`) the site took or kept. `mela:install` and `mela:update` write it; commit it and do not edit it by hand.
 
@@ -78,6 +79,7 @@ An entity is content of this site that is not a page: a service, a post, a proje
 | Tests | `php artisan test` |
 | Format PHP | `vendor/bin/pint` |
 | Check formatting (what CI runs) | `vendor/bin/pint --test` |
+| What this site is made of | `php artisan mela:inspect` |
 | Update the CMS core (Composer included; asks about workflow templates the core changed, so run it in a terminal) | `php artisan mela:update` |
 
 ### Git, releases and deploys
