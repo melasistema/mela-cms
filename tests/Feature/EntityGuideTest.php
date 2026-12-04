@@ -6,6 +6,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Melasistema\MelaCms\Enums\Role;
 use Melasistema\MelaCms\Languages;
@@ -302,6 +303,26 @@ class EntityGuideTest extends TestCase
 
         // The guide is part of what Composer downloads into a site.
         $this->assertStringNotContainsString('/docs', file_get_contents(__DIR__.'/../../.gitattributes'));
+    }
+
+    public function test_the_agent_guidelines_name_the_loop_in_order(): void
+    {
+        $guidelines = file_get_contents(self::GUIDELINES);
+
+        $this->assertMatchesRegularExpression('/^### How to work$/m', $guidelines);
+        $loop = Str::between($guidelines, '### How to work', "\n### ");
+
+        // Inspect, recipe, build, check, look: each step names its tool.
+        $steps = ['mela:inspect', 'mela:inspect guides', 'docs/entity.md', 'assertPageWorks', 'php artisan test', 'mela:check', 'in each language'];
+        $positions = array_map(fn (string $step) => strpos($loop, $step), $steps);
+
+        $this->assertNotContains(false, $positions, 'The loop does not name: '.implode(', ', array_keys(array_filter(array_combine($steps, $positions), fn ($at) => $at === false))));
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions, 'The steps of the loop are out of order.');
+
+        // Said once: the loop replaced the list at the end.
+        $this->assertStringNotContainsString('### Before finishing', $guidelines);
     }
 
     /**
