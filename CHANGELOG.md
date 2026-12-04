@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.16.0](https://github.com/melasistema/mela-cms/compare/v0.15.0...v0.16.0) (2026-12-04)
+
+
+### Features
+
+* add mela:check, the problems of a site with the recipe that fixes each ([#67](https://github.com/melasistema/mela-cms/issues/67)) ([2373c07](https://github.com/melasistema/mela-cms/commit/2373c07a9bad029fe7c7b1d3d40d2d47cfc8f236))
+* add mela:inspect, the facts of a site for a coding agent ([#64](https://github.com/melasistema/mela-cms/issues/64)) ([1e1c0e8](https://github.com/melasistema/mela-cms/commit/1e1c0e894fd6dc927183c97ff987a2b084aec972))
+* add page assertions for site tests ([#68](https://github.com/melasistema/mela-cms/issues/68)) ([f594e59](https://github.com/melasistema/mela-cms/commit/f594e5915e6dfc52980c005734618dcdaedc3fc5))
+* name the build loop in the agent guidelines ([#69](https://github.com/melasistema/mela-cms/issues/69)) ([54d062d](https://github.com/melasistema/mela-cms/commit/54d062db06503a044b6aa0a5b031c49e70cf1e12))
+
 ## [0.15.0](https://github.com/melasistema/mela-cms/compare/v0.14.0...v0.15.0) (2026-12-01)
 
 
